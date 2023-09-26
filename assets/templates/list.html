@@ -1,0 +1,6 @@
+{{$endpoint := .Endpoint}}
+<ul>
+    {{range .Items}}
+    <li><a href="{{$endpoint}}?id={{.ID}}">{{.String}}</a></li>
+    {{end}}
+</ul>

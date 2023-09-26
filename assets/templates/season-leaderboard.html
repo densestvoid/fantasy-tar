@@ -1,0 +1,37 @@
+{{template "base.html" .}}
+
+{{define "title"}}Leaderboard{{end}}
+
+{{define "content"}}
+    {{$season := .Season}}
+    {{$players := .Players}}
+    <h1>Season {{$season.Number}}</h1>
+
+    <div id="season-outcome">
+        <h2>Players</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    {{range $season.Legs}}
+                        <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Score Total</th>
+                </tr>
+            </thead>
+            {{range $players}}
+            <tr>
+                <td><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
+                {{range $index, $leg := .Legs}}
+                    {{if ne $leg.Score 0}}
+                        <td style="text-align: center;">{{$leg.Score}}</td>
+                    {{else}}
+                        <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{.Total}}</td>
+            </tr>
+            {{end}}
+        </table>
+    </div>
+{{end}}

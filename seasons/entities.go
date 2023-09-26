@@ -1,0 +1,81 @@
+package seasons
+
+import (
+	"fmt"
+
+	"github.com/google/uuid"
+)
+
+type Season struct {
+	ID     uuid.UUID
+	Number int
+	Teams  []TableTeam
+	Legs   []Leg
+}
+
+func (s Season) String() string {
+	return fmt.Sprintf("Season %d", s.Number)
+}
+
+type Team struct {
+	ID       uuid.UUID
+	SeasonID uuid.UUID
+	PartnerA string
+	PartnerB string
+}
+
+func (t Team) String() string {
+	return fmt.Sprintf("%s and %s", t.PartnerA, t.PartnerB)
+}
+
+type TableTeam struct {
+	Team
+	PlaceAverage float64
+	ScoreTotal   int
+	Places       []TablePlacement
+}
+
+type TablePlacement struct {
+	Placement
+	WeightedPlace int
+}
+
+type Leg struct {
+	ID       uuid.UUID
+	SeasonID uuid.UUID
+	Number   int
+	Locale   string
+	Weight   int
+}
+
+func (l Leg) String() string {
+	return fmt.Sprintf("Leg %d: %s", l.Number, l.Locale)
+}
+
+type FullLeg struct {
+	Leg,
+	Placements []Placement
+}
+
+type Placement struct {
+	ID         uuid.UUID
+	LegID      uuid.UUID
+	TeamID     uuid.UUID
+	Place      int
+	Winner     bool
+	Eliminated bool
+}
+
+type ListedPlacement struct {
+	ID         uuid.UUID
+	Team       Team
+	Place      int
+	Eliminated bool
+}
+
+func (p ListedPlacement) String() string {
+	if p.Eliminated {
+		return fmt.Sprintf("%d) %s - Eliminated", p.Place, p.Team)
+	}
+	return fmt.Sprintf("%d) %s", p.Place, p.Team)
+}

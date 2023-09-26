@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html style="min-height: 100vh;">
+    <script src="/assets/js/htmx.min.js"></script>
+
+    <head>
+        <title>Signup</title>
+    </head>
+
+    <body id="body" style="display: grid; min-height: 100vh;">
+        <form style="margin: auto;" method="post" action="/auth/signup">
+            <div style="display: block;text-align: center;">
+                <h1 style="text-align: center;">Signup</h1>
+                <div>
+                    <label for="signup-name" style="display: block; text-align: left;">Name:</label>
+                    <input id="signup-name" name="name" type="text" style="display: block;">
+                </div>
+                <div>
+                    <label for="signup-email" style="display: block; text-align: left;">Email:</label>
+                    <input id="signup-email" name="email" type="email" style="display: block;">
+                </div>
+                <div>
+                    <label for="signup-password" style="display: block; text-align: left;">Password:</label>
+                    <input id="signup-password" name="password" type="password" style="display: block;">
+                </div>
+                <input type="submit" value="Submit">
+            </div>
+        </form>
+    </body>
+</html>

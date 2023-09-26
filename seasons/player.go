@@ -1,0 +1,57 @@
+package seasons
+
+import (
+	"net/http"
+
+	"github.com/densestvoid/the-amazing-race-score-tracker/users"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+)
+
+type SeasonPlayerEndpoint struct {
+	users.AuthorizedResource
+
+	repo *Repository
+}
+
+func (e *SeasonPlayerEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
+	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.PlayerID)
+	if err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
+		return
+	}
+
+	playerID, err := uuid.Parse(chi.URLParam(r, "player-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	playerSeason, err := e.repo.GetPlayerSeason(r.Context(), seasonID, playerID, session.PlayerID)
+	if err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
+		return
+	}
+
+	if err := seasonTemplate.Execute(w, struct {
+		Season       Season
+		PlayerSeason PlayerSeason
+	}{
+		Season:       season,
+		PlayerSeason: playerSeason,
+	}); err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}

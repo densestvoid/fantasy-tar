@@ -1,0 +1,8 @@
+{{template "base.html" .}}
+
+{{define "title"}}Seasons{{end}}
+
+{{define "content"}}
+    <div id="season-list" hx-get="/seasons/list" hx-trigger="load, season-update from:body">
+    </div>
+{{end}}

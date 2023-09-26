@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+    <script src="/assets/js/htmx.min.js"></script>
+    {{block "scripts" .}}{{end}}
+
+    <head>
+        <title>{{block "title" .}}Base{{end}}</title>
+    </head>
+
+    <body id="body">
+        <nav style="display: flex; text-align: left;">
+            <div style="width: 50%;">
+                <a href="/seasons">Seasons</a>
+            </div>
+            <div style="width: 50%; text-align: right;">
+                <form style="display: inline;" method="post" action="/auth/logout">
+                    <input type="submit" value="Logout">
+                </form>
+                <form style="display: inline;" method="post" action="/auth/admin">
+                    <input type="submit" value="Admin">
+                </form>
+            </div>
+        </nav>
+        
+        {{block "content" .}}{{end}}
+    </body>
+
+    {{block "css" .}}{{end}}
+</html>

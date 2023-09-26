@@ -1,0 +1,98 @@
+{{template "base.html" .}}
+
+{{define "scripts"}}
+    <script>
+        document.addEventListener('DOMContentLoaded', (event) => {
+            var dragSrcEl = null;
+
+            function handleDragStart(e) {
+                this.style.opacity = '0.4';
+                
+                dragSrcEl = this;
+
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/html', this.innerHTML);
+            }
+
+            function handleDragOver(e) {
+                if (e.preventDefault) {
+                    e.preventDefault();
+                }
+
+                e.dataTransfer.dropEffect = 'move';
+                
+                return false;
+            }
+
+            function handleDragEnter(e) {
+                this.classList.add('over');
+            }
+
+            function handleDragLeave(e) {
+                this.classList.remove('over');
+            }
+
+            function handleDrop(e) {
+                if (e.stopPropagation) {
+                    e.stopPropagation(); // stops the browser from redirecting.
+                }
+                
+                if (dragSrcEl != this) {
+                    dragSrcEl.innerHTML = this.innerHTML;
+                    this.innerHTML = e.dataTransfer.getData('text/html');
+                }
+                
+                return false;
+            }
+
+            function handleDragEnd(e) {
+                this.style.opacity = '1';
+                
+                items.forEach(function (item) {
+                    item.classList.remove('over');
+                });
+            }
+
+            let items = document.querySelectorAll('.box');
+            items.forEach(function(item) {
+                item.addEventListener('dragstart', handleDragStart, false);
+                item.addEventListener('dragenter', handleDragEnter, false);
+                item.addEventListener('dragover', handleDragOver, false);
+                item.addEventListener('dragleave', handleDragLeave, false);
+                item.addEventListener('drop', handleDrop, false);
+                item.addEventListener('dragend', handleDragEnd, false);
+            });
+        });
+    </script>
+{{end}}
+
+{{define "title"}}Rank{{end}}
+
+{{define "content"}}
+    <form method="post" action="/seasons/leg/rank">
+        <input name="leg-id" type="hidden" value="{{.LegID}}">
+        {{range $index, $team := .Teams}}
+            <div>
+                <label style="text-align: left;">{{add $index 1}}</label>
+                <div class="box" draggable="true">
+                    <input name="teams" type="hidden" value="{{$team.ID}}" style="border-width: 0; background-color: transparent;">
+                    {{$team.String}}
+                </div>
+            </div>
+        {{end}}
+        <input type="submit" value="Submit">
+    </form>
+{{end}}
+
+{{define "css"}}
+    <style>
+        .box {
+            display: inline-block;
+            border: 3px solid #666;
+            background-color: #ddd;
+            border-radius: .5em;
+            padding: 10px;
+            cursor: move;
+        }
+    </style>
+{{end}}

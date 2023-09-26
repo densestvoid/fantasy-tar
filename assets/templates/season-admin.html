@@ -1,0 +1,78 @@
+{{template "base.html" .}}
+
+{{define "title"}}Season{{end}}
+
+{{define "content"}}
+    <h1>Season {{.Number}}</h1>
+
+    <div style="display: flex;">
+        <div id="season-teams" style="flex: 50%;">
+            <h2>Teams</h2>
+            <form hx-post="/seasons/team/create" hx-swap="none" hx-on::after-request="this.reset()">
+                <input name="season-id" type="hidden" value="{{.ID}}">
+                <input name="partnerA" type="text">
+                <input name="partnerB" type="text">
+                <input type="submit">
+            </form>
+            
+            <div id="team-list" hx-get="/seasons/team/list?id={{.ID}}" hx-trigger="load, season-update from:body">
+            </div>
+        </div>
+    
+        <div id="season-legs" style="flex: 50%;">
+            <h2>Legs</h2>
+            <form hx-post="/seasons/leg/create" hx-swap="none" hx-on::after-request="this.reset()">
+                <input name="season-id" type="hidden" value="{{.ID}}">
+                <input name="number" type="number">
+                <input name="locale" type="text">
+                <input name="weight" type="number">
+                <input type="submit">
+            </form>
+            
+            <div id="leg-list" hx-get="/seasons/leg/list?id={{.ID}}" hx-trigger="load, season-update from:body">
+            </div>
+        </div>
+    </div>
+
+    <hr>
+
+    <div id="season-outcome">
+        <h2>Outcome</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Teams</th>
+                    {{range .Legs}}
+                    <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Place Average</th>
+                    {{range .Legs}}
+                    <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Score Total</th>
+                </tr>
+            </thead>
+            {{range .Teams}}
+            <tr>
+                <td>{{.String}}</td>
+                {{range .Places}}
+                    {{if ne .Place 0}}
+                    <td style="text-align: center;">{{.Place}}</td>
+                    {{else}}
+                    <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{printf "%.2f" .PlaceAverage}}</td>
+                {{range .Places}}
+                    {{if ne .WeightedPlace 0}}
+                    <td style="text-align: center;">{{.WeightedPlace}}</td>
+                    {{else}}
+                    <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{.ScoreTotal}}</td>
+            </tr>
+            {{end}}
+        </table>
+    </div>
+{{end}}

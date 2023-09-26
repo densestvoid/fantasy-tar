@@ -1,0 +1,12 @@
+<form hx-post="/seasons/leg/placement/create" hx-swap="none" hx-on::after-request="this.reset()">
+    <input name="leg-id" type="hidden" value="{{.Leg.ID}}">
+    <select name="team-id">
+        {{range .Teams}}
+        <option value="{{.ID}}">{{.String}}</option>
+        {{end}}
+    </select>
+    <input name="place" type="number">
+    <input name="winner" type="checkbox">
+    <input name="eliminated" type="checkbox">
+    <input type="submit">
+</form>

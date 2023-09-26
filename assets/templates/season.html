@@ -1,0 +1,99 @@
+{{template "base.html" .}}
+
+{{define "title"}}Season{{end}}
+
+{{define "content"}}
+    {{$season := .Season}}
+    {{$playerSeason := .PlayerSeason}}
+    <h1>Season {{$season.Number}}</h1>
+
+    {{$preds := len $playerSeason.Predictions}}
+    {{if or (eq $preds 0) (index $playerSeason.Predictions (add $preds -1)).Revealed}}
+        <a href="/seasons/leg/rank?id={{(index $season.Legs $preds).ID}}"><button>Predict</button></a>
+    {{else}}
+        <form method="post" action="/seasons/leg/reveal?id={{(index $season.Legs (add $preds -1)).ID}}"><input type="submit" value="Reveal"></form>
+    {{end}}
+    <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
+
+    <div id="season-outcome">
+        <h2>Outcome</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Teams</th>
+                    {{range $season.Legs}}
+                        <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Place Average</th>
+                    <th style="margin: 10px;"></th>
+                    {{range $season.Legs}}
+                        <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Score Total</th>
+                </tr>
+            </thead>
+            {{range $season.Teams}}
+            <tr>
+                <td>{{.String}}</td>
+                {{range $index, $place := .Places}}
+                    {{if ne .Place 0}}
+                        <td style="text-align: center;">{{.Place}}</td>
+                    {{else}}
+                        <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{printf "%.2f" .PlaceAverage}}</td>
+                <td style="margin: 10px;"></td>
+                {{range $index, $place := .Places}}
+                {{if ne .WeightedPlace 0}}
+                        <td style="text-align: center;">{{.WeightedPlace}}</td>
+                    {{else}}
+                        <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{.ScoreTotal}}</td>
+            </tr>
+            {{end}}
+        </table>
+    </div>
+
+    <div id="player-outcome">
+        <h2>Player Scoring</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Teams</th>
+                    {{range $season.Legs}}
+                        <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Place Average</th>
+                    {{range $season.Legs}}
+                        <th>Leg {{.Number}}</th>
+                    {{end}}
+                    <th>Score Total</th>
+                </tr>
+            </thead>
+            {{range $playerSeason.Teams}}
+            <tr>
+                <td>{{.String}}</td>
+                {{range $index, $place := .Ranks}}
+                    {{if and (ne . 0) (lt $index (len $playerSeason.Predictions))}}
+                        <td style="text-align: center;">{{.}}</td>
+                    {{else}}
+                        <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{printf "%.2f" .RankAverage}}</td>
+                {{range $index, $place := .Scores}}
+                {{if and (ne . 0) (lt $index (len $playerSeason.Predictions)) ((index $playerSeason.Predictions $index).Revealed)}}
+                        <td style="text-align: center;">{{.}}</td>
+                    {{else}}
+                        <td></td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center;">{{.ScoreTotal}}</td>
+            </tr>
+            {{end}}
+        </table>
+    </div>
+{{end}}
