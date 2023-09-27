@@ -7,7 +7,7 @@ import (
 	"path"
 )
 
-//go:embed assets/js/*.js
+//go:embed assets/js/*.js assets/images/*
 var AssetFiles embed.FS
 
 //go:embed assets/templates/*.html

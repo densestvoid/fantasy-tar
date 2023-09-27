@@ -74,28 +74,24 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 
 			r.Post("/", func(w http.ResponseWriter, r *http.Request) {
 				if err := r.ParseForm(); err != nil {
-					w.WriteHeader(500)
-					w.Write([]byte(err.Error()))
+					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 
 				user, err := repo.GetUserByEmail(r.Context(), r.PostFormValue("email"))
 				if err != nil {
-					w.WriteHeader(500)
-					w.Write([]byte(err.Error()))
+					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 
 				if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(r.PostFormValue("password"))); err != nil {
-					w.WriteHeader(500)
-					w.Write([]byte(err.Error()))
+					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 
 				sessionID, err := repo.CreateSession(r.Context(), user.ID)
 				if err != nil {
-					w.WriteHeader(500)
-					w.Write([]byte(err.Error()))
+					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 

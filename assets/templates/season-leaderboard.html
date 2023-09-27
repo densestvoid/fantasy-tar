@@ -3,33 +3,48 @@
 {{define "title"}}Leaderboard{{end}}
 
 {{define "content"}}
+    {{$session := .Session}}
     {{$season := .Season}}
     {{$players := .Players}}
-    <h1>Season {{$season.Number}}</h1>
+    <div style="display: flex; justify-content: center;">
+        <h1>Season {{$season.Number}}</h1>
+    </div>
 
     <div id="season-outcome">
-        <h2>Players</h2>
-        <table>
+        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
+            <caption style="font-size: larger;">Leaderboard</caption>
             <thead>
                 <tr>
-                    <th>Player</th>
+                    <th rowspan="2" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
                     {{range $season.Legs}}
-                        <th>Leg {{.Number}}</th>
+                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
                     {{end}}
-                    <th>Score Total</th>
+                    <th rowspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">
+                        <div>Score</div>
+                        <div>Total</div>
+                    </th>
+                </tr>
+                <tr>
+                    {{range $season.Legs}}
+                        <th style="border-left: 1px solid black; border-bottom: 1px solid black;">{{.Locale}}</th>
+                    {{end}}
                 </tr>
             </thead>
             {{range $players}}
             <tr>
-                <td><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
+                {{if eq .PlayerID $session.PlayerID}}
+                    <td><a href="/seasons/{{$season.ID}}">{{.PlayerName}}</a></td>
+                {{else}}
+                    <td><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
+                {{end}}
                 {{range $index, $leg := .Legs}}
                     {{if ne $leg.Score 0}}
-                        <td style="text-align: center;">{{$leg.Score}}</td>
+                        <td style="text-align: center; border-left: 1px solid black;">{{$leg.Score}}</td>
                     {{else}}
-                        <td></td>
+                        <td style="text-align: center; border-left: 1px solid black;"></td>
                     {{end}}
                 {{end}}
-                <td style="text-align: center;">{{.Total}}</td>
+                <td style="text-align: center; border-left: 1px solid black;">{{.Total}}</td>
             </tr>
             {{end}}
         </table>

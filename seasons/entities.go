@@ -45,7 +45,6 @@ type Leg struct {
 	SeasonID uuid.UUID
 	Number   int
 	Locale   string
-	Weight   int
 }
 
 func (l Leg) String() string {

@@ -4,8 +4,7 @@ CREATE TABLE IF NOT EXISTS legs (
     id UUID PRIMARY KEY NOT NULL,
     season_id UUID REFERENCES seasons(id),
     number INT NOT NULL,
-    locale TEXT NOT NULL,
-    weight INT NOT NULL
+    locale TEXT NOT NULL
 );
 -- +goose StatementEnd
 

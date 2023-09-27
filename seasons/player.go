@@ -41,7 +41,7 @@ func (e *SeasonPlayerEndpoint) Get(w http.ResponseWriter, r *http.Request, sessi
 		return
 	}
 
-	if err := seasonTemplate.Execute(w, struct {
+	if err := seasonViewTemplate.Execute(w, struct {
 		Season       Season
 		PlayerSeason PlayerSeason
 	}{

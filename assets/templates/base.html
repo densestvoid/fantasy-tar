@@ -10,7 +10,7 @@
     <body id="body">
         <nav style="display: flex; text-align: left;">
             <div style="width: 50%;">
-                <a href="/seasons">Seasons</a>
+                <a href="/seasons"><button>Seasons</button></a>
             </div>
             <div style="width: 50%; text-align: right;">
                 <form style="display: inline;" method="post" action="/auth/logout">
@@ -25,5 +25,29 @@
         {{block "content" .}}{{end}}
     </body>
 
+    <style>
+        html {
+            margin: 0%;
+            height: 100%;
+            width: 100%;
+            
+            background-image: url("/assets/images/map.png");
+            background-repeat: repeat-y;
+            background-position: center center;
+            background-size: cover;
+
+            background-color: lightgray;
+        }
+
+        button, input[type=button], input[type=submit] {
+            background-color: red;
+            border-left: 10px solid yellow;
+            border-top: 0px solid yellow;
+            border-right: 10px solid yellow;
+            border-bottom: 0px solid yellow;
+
+            color: white;
+        }
+    </style>
     {{block "css" .}}{{end}}
 </html>

@@ -9,10 +9,16 @@
         <div id="season-teams" style="flex: 50%;">
             <h2>Teams</h2>
             <form hx-post="/seasons/team/create" hx-swap="none" hx-on::after-request="this.reset()">
-                <input name="season-id" type="hidden" value="{{.ID}}">
-                <input name="partnerA" type="text">
-                <input name="partnerB" type="text">
-                <input type="submit">
+                <fieldset>
+                    <legend>Create Team</legend>
+                    <input name="season-id" type="hidden" value="{{.ID}}">
+
+                    <label style="display: block; text-align: left;">Partner</label>
+                    <input name="partnerA" type="text">
+                    <label style="display: block; text-align: left;">Partner</label>
+                    <input name="partnerB" type="text">
+                    <input style="display: block;" type="submit">
+                </fieldset>
             </form>
             
             <div id="team-list" hx-get="/seasons/team/list?id={{.ID}}" hx-trigger="load, season-update from:body">
@@ -22,11 +28,14 @@
         <div id="season-legs" style="flex: 50%;">
             <h2>Legs</h2>
             <form hx-post="/seasons/leg/create" hx-swap="none" hx-on::after-request="this.reset()">
-                <input name="season-id" type="hidden" value="{{.ID}}">
-                <input name="number" type="number">
-                <input name="locale" type="text">
-                <input name="weight" type="number">
-                <input type="submit">
+                <fieldset>
+                    <legend>Create Leg</legend>
+                    <input name="season-id" type="hidden" value="{{.ID}}">
+
+                    <label style="display: block; text-align: left;">Locale</label>
+                    <input name="locale" type="text">
+                    <input style="display: block;" type="submit">
+                </fieldset>
             </form>
             
             <div id="leg-list" hx-get="/seasons/leg/list?id={{.ID}}" hx-trigger="load, season-update from:body">
@@ -36,40 +45,54 @@
 
     <hr>
 
+    {{$season := .}}
     <div id="season-outcome">
-        <h2>Outcome</h2>
-        <table>
+        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
+            <caption style="font-size: larger;">Outcome</caption>
             <thead>
                 <tr>
-                    <th>Teams</th>
-                    {{range .Legs}}
-                    <th>Leg {{.Number}}</th>
+                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
+                    {{range $season.Legs}}
+                        <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
                     {{end}}
-                    <th>Place Average</th>
-                    {{range .Legs}}
-                    <th>Leg {{.Number}}</th>
+                    <th rowspan="3" style="border-left: 1px solid black; border-bottom: 1px solid black;">
+                        <div>Place</div>
+                        <div>Average</div>
+                    </th>
+                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">
+                        <div>Score</div>
+                        <div>Total</div>
+                    </th>
+                </tr>
+                <tr>
+                    {{range $season.Legs}}
+                        <th colspan="2" style="border-left: 1px solid black;">{{.Locale}}</th>
                     {{end}}
-                    <th>Score Total</th>
+                </tr>
+                <tr>
+                    {{range $season.Legs}}
+                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">Place</th>
+                        <th style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Score</th>
+                    {{end}}
                 </tr>
             </thead>
-            {{range .Teams}}
+            {{range $season.Teams}}
             <tr>
                 <td>{{.String}}</td>
-                {{range .Places}}
+                {{range $index, $place := .Places}}
                     {{if ne .Place 0}}
-                    <td style="text-align: center;">{{.Place}}</td>
+                        <td style="text-align: center; border-left: 1px solid black;">{{.Place}}</td>
                     {{else}}
-                    <td></td>
+                        <td style="text-align: center; border-left: 1px solid black;"></td>
                     {{end}}
-                {{end}}
-                <td style="text-align: center;">{{printf "%.2f" .PlaceAverage}}</td>
-                {{range .Places}}
+
                     {{if ne .WeightedPlace 0}}
-                    <td style="text-align: center;">{{.WeightedPlace}}</td>
+                        <td style="text-align: center;">{{.WeightedPlace}}</td>
                     {{else}}
-                    <td></td>
+                        <td style="text-align: center;"></td>
                     {{end}}
                 {{end}}
+                <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .PlaceAverage}}</td>
                 <td style="text-align: center;">{{.ScoreTotal}}</td>
             </tr>
             {{end}}
