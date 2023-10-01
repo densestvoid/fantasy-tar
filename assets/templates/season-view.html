@@ -103,7 +103,7 @@
                         <td style="text-align: center; border-left: 1px solid black;"></td>
                     {{end}}
 
-                    {{if and (ne . 0) (lt $index (len $playerSeason.Predictions)) ((index $playerSeason.Predictions $index).Revealed)}}
+                    {{if ne (index $team.Scores $index) 0}}
                         <td style="text-align: center;">{{index $team.Scores $index}}</td>
                     {{else}}
                         <td style="text-align: center;"></td>

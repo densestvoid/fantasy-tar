@@ -1,6 +1,7 @@
 package users
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -74,23 +75,27 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 
 			r.Post("/", func(w http.ResponseWriter, r *http.Request) {
 				if err := r.ParseForm(); err != nil {
+					fmt.Println(err.Error())
 					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 
 				user, err := repo.GetUserByEmail(r.Context(), r.PostFormValue("email"))
 				if err != nil {
+					fmt.Println(err.Error())
 					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 
 				if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(r.PostFormValue("password"))); err != nil {
+					fmt.Println(err.Error())
 					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}
 
 				sessionID, err := repo.CreateSession(r.Context(), user.ID)
 				if err != nil {
+					fmt.Println(err.Error())
 					http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 					return
 				}

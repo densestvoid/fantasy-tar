@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/base64"
 	"fmt"
 	"log"
 	"net/http"
@@ -15,16 +16,59 @@ import (
 	"github.com/densestvoid/the-amazing-race-score-tracker/users"
 )
 
-var homeTemplate = tar.InitTemplate("base.html", "home.html")
+// var homeTemplate = tar.InitTemplate("base.html", "home.html")
+
+type Config struct {
+	DatabaseAddr     string
+	DatabasePort     string
+	DatabaseName     string
+	DatabaseUser     string
+	DatabasePassword string
+}
 
 func main() {
+	var config Config
+	var ok bool
+
+	config.DatabaseAddr, ok = os.LookupEnv("DB_ADDR")
+	if !ok {
+		panic("environment variable 'DB_ADDR' not set")
+	}
+
+	config.DatabasePort, ok = os.LookupEnv("DB_PORT")
+	if !ok {
+		panic("environment variable 'DB_PORT' not set")
+	}
+
+	config.DatabaseName, ok = os.LookupEnv("DB_NAME")
+	if !ok {
+		panic("environment variable 'DB_NAME' not set")
+	}
+
+	config.DatabaseUser, ok = os.LookupEnv("DB_USER")
+	if !ok {
+		panic("environment variable 'DB_USER' not set")
+	}
+
+	dbPasswordBase64, ok := os.LookupEnv("DB_PASSWORD")
+	if !ok {
+		panic("environment variable 'DB_PASSWORD' not set")
+	}
+
+	dbPasswordBytes, err := base64.StdEncoding.DecodeString(dbPasswordBase64)
+	if err != nil {
+		panic(err)
+	}
+
+	config.DatabasePassword = string(dbPasswordBytes)
+
 	db, err := sql.Open("postgres", fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		"localhost",
-		"5432",
-		"postgres",
-		"password",
-		"postgres",
+		config.DatabaseAddr,
+		config.DatabasePort,
+		config.DatabaseUser,
+		config.DatabasePassword,
+		config.DatabaseName,
 	))
 	if err != nil {
 		panic(err)
@@ -58,7 +102,7 @@ func main() {
 		logger:  *log.New(os.Stdout, "", log.Llongfile),
 	}
 
-	if err := http.ListenAndServe("localhost:80", loggedMux); err != nil {
+	if err := http.ListenAndServe(":80", loggedMux); err != nil {
 		panic(err)
 	}
 }

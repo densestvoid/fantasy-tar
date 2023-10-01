@@ -259,7 +259,7 @@ func (r *Repository) UpdateTeam(ctx context.Context, team Team) error {
 func (r *Repository) CreateLeg(ctx context.Context, season Season, leg Leg) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
-		"INSERT INTO legs (id, season_id, number, locale) SELECT uuid_generate_v4(), $1, COUNT(legs), $2 FROM legs WHERE season_id = $1 RETURNING id",
+		"INSERT INTO legs (id, season_id, number, locale) SELECT uuid_generate_v4(), $1, COUNT(legs)+1, $2 FROM legs WHERE season_id = $1 RETURNING id",
 		season.ID,
 		leg.Locale,
 	)
@@ -540,14 +540,14 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 		rankRows, err := r.db.QueryContext(ctx, `
 			SELECT COALESCE(rankings.rank, 0), CASE WHEN perspective_predictions.revealed THEN COALESCE((leg_teams.teams-place+1)*(leg_teams.teams-rank+1), 0) ELSE 0 END AS score
 			FROM legs
+				LEFT JOIN predictions ON predictions.leg_id = legs.id AND predictions.player_id = $2
 				LEFT JOIN (
 					SELECT *
 					FROM predictions
 					WHERE predictions.player_id = $3
-				) AS perspective_predictions ON perspective_predictions.leg_id = legs.id
-				LEFT JOIN predictions ON predictions.leg_id = perspective_predictions.leg_id AND predictions.player_id = $2
-				LEFT JOIN placements ON placements.leg_id = legs.id AND placements.team_id = $1
+				) AS perspective_predictions ON perspective_predictions.leg_id = predictions.leg_id
 				LEFT JOIN rankings ON rankings.prediction_id = predictions.id AND rankings.team_id = $1
+				LEFT JOIN placements ON placements.leg_id = legs.id AND placements.team_id = $1
 				LEFT JOIN (
 					SELECT legs.id AS id, COUNT(placements.id) AS teams, legs.number AS number
 					FROM legs
