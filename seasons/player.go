@@ -21,7 +21,7 @@ func (e *SeasonPlayerEndpoint) Get(w http.ResponseWriter, r *http.Request, sessi
 		return
 	}
 
-	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.PlayerID)
+	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
@@ -34,14 +34,14 @@ func (e *SeasonPlayerEndpoint) Get(w http.ResponseWriter, r *http.Request, sessi
 		return
 	}
 
-	playerSeason, err := e.repo.GetPlayerSeason(r.Context(), seasonID, playerID, session.PlayerID)
+	playerSeason, err := e.repo.GetPlayerSeason(r.Context(), seasonID, playerID, session.Player.ID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
 		return
 	}
 
-	if err := seasonViewTemplate.Execute(w, struct {
+	if err := seasonViewTemplate.Execute(w, session, struct {
 		Season       Season
 		PlayerSeason PlayerSeason
 	}{

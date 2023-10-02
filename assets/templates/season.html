@@ -3,8 +3,8 @@
 {{define "title"}}Season{{end}}
 
 {{define "content"}}
-    {{$season := .Season}}
-    {{$playerSeason := .PlayerSeason}}
+    {{$season := .Data.Season}}
+    {{$playerSeason := .Data.PlayerSeason}}
     <h1 style="display: block; width: 100%; text-align: center;">Season {{$season.Number}}</h1>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
         {{$legs := len $season.Legs}}
@@ -15,6 +15,7 @@
             <form style="display: inline-block;" method="post" action="/seasons/leg/reveal?id={{(index $season.Legs (add $preds -1)).ID}}"><input type="submit" value="Reveal"></form>
         {{end}}
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
+        <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
 
     <div id="season-outcome">

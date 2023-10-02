@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/densestvoid/the-amazing-race-score-tracker/users"
 	"github.com/google/uuid"
 )
 
@@ -538,7 +539,7 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 		}
 
 		rankRows, err := r.db.QueryContext(ctx, `
-			SELECT COALESCE(rankings.rank, 0), CASE WHEN perspective_predictions.revealed THEN COALESCE((leg_teams.teams-place+1)*(leg_teams.teams-rank+1), 0) ELSE 0 END AS score
+			SELECT CASE WHEN perspective_predictions.id IS NOT NULL THEN COALESCE(rankings.rank, 0) ELSE 0 END, CASE WHEN perspective_predictions.revealed THEN COALESCE((leg_teams.teams-place+1)*(leg_teams.teams-rank+1), 0) ELSE 0 END AS score
 			FROM legs
 				LEFT JOIN predictions ON predictions.leg_id = legs.id AND predictions.player_id = $2
 				LEFT JOIN (
@@ -639,6 +640,7 @@ func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, season
 				LEFT JOIN rankings ON rankings.prediction_id = predictions.id AND rankings.team_id = placements.team_id
 			WHERE legs.season_id = $1
 			GROUP BY predictions.player_id, legs.id
+			ORDER BY legs.number
 		`, seasonID, player.PlayerID, perspectivePlayerID)
 		if err != nil {
 			return nil, err
@@ -658,4 +660,150 @@ func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, season
 	}
 
 	return players, nil
+}
+
+type TeamRankings struct {
+	Team
+	RankAvg     float64
+	LegRankAvgs []float64
+}
+
+func (r *Repository) GetSeasonTeamRankings(ctx context.Context, seasonID, perspectivePlayerID uuid.UUID) ([]TeamRankings, error) {
+	teamRows, err := r.db.QueryContext(ctx, `
+		SELECT teams.*, AVG(leg_ranks.rank_avg) as rank_avg
+		FROM teams
+			INNER JOIN (
+				SELECT rankings.team_id, AVG(rankings.rank) as rank_avg
+				FROM legs
+					INNER JOIN predictions ON predictions.leg_id = legs.id
+					INNER JOIN (
+						SELECT *
+						FROM predictions
+						WHERE player_id = $2
+					) AS perspective_predictions ON perspective_predictions.leg_id = predictions.leg_id
+					INNER JOIN rankings ON rankings.prediction_id = predictions.id
+				GROUP BY legs.id, rankings.team_id
+			) AS leg_ranks ON leg_ranks.team_id = teams.id
+		WHERE teams.season_id = $1
+		GROUP BY teams.id
+		ORDER BY rank_avg ASC
+	`, seasonID, perspectivePlayerID)
+	if err != nil {
+		return nil, err
+	}
+	defer teamRows.Close()
+
+	var teams []TeamRankings
+	for teamRows.Next() {
+		var team TeamRankings
+		if err := teamRows.Scan(&team.ID, &team.SeasonID, &team.PartnerA, &team.PartnerB, &team.RankAvg); err != nil {
+			return nil, err
+		}
+
+		legRows, err := r.db.QueryContext(ctx, `
+			SELECT COALESCE(AVG(rankings.rank), 0) as rank_avg
+			FROM legs
+				LEFT JOIN (
+					SELECT DISTINCT(leg_id)
+					FROM predictions
+					WHERE player_id = $2
+				) AS perspective_predictions ON perspective_predictions.leg_id = legs.id
+				LEFT JOIN predictions ON predictions.leg_id = perspective_predictions.leg_id
+				LEFT JOIN rankings ON rankings.prediction_id = predictions.id AND rankings.team_id = $1
+			WHERE legs.season_id = $3
+			GROUP BY legs.id
+			ORDER BY legs.number ASC
+		`, team.ID, perspectivePlayerID, seasonID)
+		if err != nil {
+			return nil, err
+		}
+		defer legRows.Close()
+
+		for legRows.Next() {
+			var legRankAvg float64
+			if err := legRows.Scan(&legRankAvg); err != nil {
+				return nil, err
+			}
+
+			team.LegRankAvgs = append(team.LegRankAvgs, legRankAvg)
+		}
+
+		teams = append(teams, team)
+	}
+
+	return teams, nil
+}
+
+type PlayerTeamRankings struct {
+	users.Player
+	TeamRankAvgs map[uuid.UUID]float64
+}
+
+func (r *Repository) GetSeasonTeamRankingsByPlayer(ctx context.Context, seasonID, perspectivePlayerID uuid.UUID) ([]PlayerTeamRankings, error) {
+	playerRows, err := r.db.QueryContext(ctx, `
+		SELECT players.id, players.name
+		FROM rankings
+			INNER JOIN predictions ON predictions.id = rankings.prediction_id
+			INNER JOIN (
+				SELECT *
+				FROM predictions
+				WHERE player_id = $2
+			) AS perspective_predictions ON perspective_predictions.leg_id = predictions.leg_id
+			INNER JOIN teams ON teams.id = rankings.team_id
+			LEFT JOIN placements ON placements.leg_id = predictions.leg_id AND placements.team_id = teams.id
+			LEFT JOIN (
+				SELECT legs.id AS id, COUNT(placements.id) AS count
+				FROM legs
+					INNER JOIN placements ON placements.leg_id = legs.id
+				GROUP BY legs.id
+			) AS leg_teams ON leg_teams.id = placements.leg_id
+			INNER JOIN players ON players.id = predictions.player_id
+		WHERE teams.season_id = $1
+		GROUP BY players.id
+		ORDER BY SUM(CASE WHEN perspective_predictions.revealed THEN COALESCE((leg_teams.count-place+1)*(leg_teams.count-rankings.rank+1), 0) ELSE 0 END)
+	`, seasonID, perspectivePlayerID)
+	if err != nil {
+		return nil, err
+	}
+	defer playerRows.Close()
+
+	var playerRankings []PlayerTeamRankings
+	for playerRows.Next() {
+		var playerRanking = PlayerTeamRankings{TeamRankAvgs: map[uuid.UUID]float64{}}
+		if err := playerRows.Scan(&playerRanking.ID, &playerRanking.Name); err != nil {
+			return nil, err
+		}
+
+		teamRankRows, err := r.db.QueryContext(ctx, `
+			SELECT teams.id, COALESCE(AVG(rankings.rank), 0) as rank_avg
+			FROM rankings
+				INNER JOIN teams ON teams.id = rankings.team_id
+				INNER JOIN predictions ON predictions.id = rankings.prediction_id
+				INNER JOIN (
+					SELECT DISTINCT(leg_id)
+					FROM predictions
+					WHERE player_id = $2
+				) AS perspective_predictions ON perspective_predictions.leg_id = predictions.leg_id
+			WHERE predictions.player_id = $1
+			GROUP BY teams.id
+		`, playerRanking.ID, perspectivePlayerID)
+		if err != nil {
+			return nil, err
+		}
+		defer teamRankRows.Close()
+
+		for teamRankRows.Next() {
+			var teamID uuid.UUID
+			var rankAvg float64
+			if err := teamRankRows.Scan(&teamID, &rankAvg); err != nil {
+				return nil, err
+			}
+
+			playerRanking.TeamRankAvgs[teamID] = rankAvg
+		}
+
+		playerRankings = append(playerRankings, playerRanking)
+	}
+
+	return playerRankings, nil
 }

@@ -10,24 +10,27 @@
         <div style="text-align: center;">
             <img src="/assets/images/title.png" width="25%">
         </div>
-        <form style="margin: auto;" method="post" action="/auth/signup">
-            <div style="display: block;text-align: center;">
-                <h1 style="text-align: center;">Signup</h1>
-                <div>
-                    <label for="signup-name" style="display: block; text-align: left;">Name:</label>
-                    <input id="signup-name" name="name" type="text" style="display: block;">
+        <div style="margin: auto; text-align: center;">
+            <form style="padding-bottom: 20px;"  method="post" action="/auth/signup">
+                <div style="display: block;text-align: center;">
+                    <h1 style="text-align: center;">Signup</h1>
+                    <div>
+                        <label for="signup-name" style="display: block; text-align: left;">Name:</label>
+                        <input id="signup-name" name="name" type="text" style="display: block;">
+                    </div>
+                    <div>
+                        <label for="signup-email" style="display: block; text-align: left;">Email:</label>
+                        <input id="signup-email" name="email" type="email" style="display: block;">
+                    </div>
+                    <div>
+                        <label for="signup-password" style="display: block; text-align: left;">Password:</label>
+                        <input id="signup-password" name="password" type="password" style="display: block;">
+                    </div>
+                    <input type="submit" value="Submit">
                 </div>
-                <div>
-                    <label for="signup-email" style="display: block; text-align: left;">Email:</label>
-                    <input id="signup-email" name="email" type="email" style="display: block;">
-                </div>
-                <div>
-                    <label for="signup-password" style="display: block; text-align: left;">Password:</label>
-                    <input id="signup-password" name="password" type="password" style="display: block;">
-                </div>
-                <input type="submit" value="Submit">
-            </div>
-        </form>
+            </form>
+            <a href="/auth/login"><button>Login</button></a>
+        </div>
     </body>
 </html>
 

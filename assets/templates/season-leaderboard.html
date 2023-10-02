@@ -4,10 +4,14 @@
 
 {{define "content"}}
     {{$session := .Session}}
-    {{$season := .Season}}
-    {{$players := .Players}}
+    {{$season := .Data.Season}}
+    {{$players := .Data.Players}}
     <div style="display: flex; justify-content: center;">
         <h1>Season {{$season.Number}}</h1>
+    </div>
+    <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
+        <a href="/seasons/{{$season.ID}}"><button>Me</button></a>
+        <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
 
     <div id="season-outcome">
@@ -32,7 +36,7 @@
             </thead>
             {{range $players}}
             <tr>
-                {{if eq .PlayerID $session.PlayerID}}
+                {{if eq .PlayerID $session.Player.ID}}
                     <td><a href="/seasons/{{$season.ID}}">{{.PlayerName}}</a></td>
                 {{else}}
                     <td><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>

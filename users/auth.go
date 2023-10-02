@@ -2,6 +2,8 @@ package users
 
 import (
 	"context"
+	"html/template"
+	"io"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -72,4 +74,20 @@ func Authorized(resource AuthorizedResourcer) http.HandlerFunc {
 			resource.Delete(w, r, session)
 		}
 	}
+}
+
+type SessionTemplate struct {
+	*template.Template
+}
+
+type sessionData struct {
+	Session Session
+	Data    any
+}
+
+func (t *SessionTemplate) Execute(wr io.Writer, session Session, data any) error {
+	return t.Template.Execute(wr, sessionData{
+		Session: session,
+		Data:    data,
+	})
 }

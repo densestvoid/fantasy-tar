@@ -11,16 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
-var seasonsTemplate = tar.InitTemplate("base.html", "seasons.html")
+var seasonsTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "seasons.html")}
 var seasonsListTemplate = tar.InitTemplate("seasons-list.html")
-var seasonsAdminTemplate = tar.InitTemplate("base.html", "seasons-admin.html")
-var seasonTemplate = tar.InitTemplate("base.html", "season.html")
-var seasonViewTemplate = tar.InitTemplate("base.html", "season-view.html")
-var seasonAdminTemplate = tar.InitTemplate("base.html", "season-admin.html")
-var legTemplate = tar.InitTemplate("base.html", "season-leg.html")
+var seasonsAdminTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "seasons-admin.html")}
+var seasonTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season.html")}
+var seasonViewTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-view.html")}
+var seasonAdminTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-admin.html")}
+var legTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-leg.html")}
 var placementFormTemplate = tar.InitTemplate("season-leg-placement-form.html")
-var rankTemplate = tar.InitTemplate("base.html", "rank.html")
-var leaderboardTemplate = tar.InitTemplate("base.html", "season-leaderboard.html")
+var rankTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "rank.html")}
+var leaderboardTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-leaderboard.html")}
+var teamsTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "teams.html")}
 
 func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) func(chi.Router) {
 	return func(r chi.Router) {
@@ -200,52 +201,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			w.WriteHeader(200)
 		})
 
-		r.HandleFunc("/{season-id}/leg/{leg-id}", func(w http.ResponseWriter, r *http.Request) {
-			seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-
-			legID, err := uuid.Parse(chi.URLParam(r, "leg-id"))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-
-			season, err := repo.Get(r.Context(), seasonID)
-			if err != nil {
-				w.WriteHeader(500)
-				w.Write([]byte(err.Error()))
-			}
-
-			leg, err := repo.GetLeg(r.Context(), legID)
-			if err != nil {
-				w.WriteHeader(500)
-				w.Write([]byte(err.Error()))
-			}
-
-			teams, err := repo.ListLegTeamsNotPlaced(r.Context(), leg)
-			if err != nil {
-				w.WriteHeader(500)
-				w.Write([]byte(err.Error()))
-			}
-
-			if err := legTemplate.Execute(w, struct {
-				Season Season
-				Leg    Leg
-				Teams  []Team
-			}{
-				Season: season,
-				Leg:    leg,
-				Teams:  teams,
-			}); err != nil {
-				w.WriteHeader(500)
-				w.Write([]byte(err.Error()))
-			}
-
-			w.WriteHeader(200)
-		})
+		r.HandleFunc("/{season-id}/leg/{leg-id}", users.Authorized(&SeasonLegEndpoint{repo: repo}))
 
 		r.HandleFunc("/leg/placement/create", func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
@@ -378,6 +334,8 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 		r.HandleFunc("/leg/reveal", users.Authorized(&SeasonLegRevealEndpoint{repo: repo}))
 
 		r.HandleFunc("/{season-id}/leaderboard", users.Authorized(&SeasonLeaderboardEndpoint{repo: repo}))
+
+		r.HandleFunc("/{season-id}/teams", users.Authorized(&SeasonTeamsEndpoint{repo: repo}))
 	}
 }
 
@@ -395,7 +353,7 @@ func (e *SeasonsEndpoint) Get(w http.ResponseWriter, r *http.Request, session us
 }
 
 func (e *SeasonsEndpoint) GetWithoutAdmin(w http.ResponseWriter, r *http.Request, session users.Session) {
-	if err := seasonsTemplate.Execute(w, nil); err != nil {
+	if err := seasonsTemplate.Execute(w, session, nil); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -404,9 +362,61 @@ func (e *SeasonsEndpoint) GetWithoutAdmin(w http.ResponseWriter, r *http.Request
 }
 
 func (e *SeasonsEndpoint) GetWithAdmin(w http.ResponseWriter, r *http.Request, session users.Session) {
-	if err := seasonsAdminTemplate.Execute(w, nil); err != nil {
+	if err := seasonsAdminTemplate.Execute(w, session, nil); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	w.WriteHeader(200)
+}
+
+type SeasonLegEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonLegEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
+	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	legID, err := uuid.Parse(chi.URLParam(r, "leg-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	season, err := e.repo.Get(r.Context(), seasonID)
+	if err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
+	}
+
+	leg, err := e.repo.GetLeg(r.Context(), legID)
+	if err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
+	}
+
+	teams, err := e.repo.ListLegTeamsNotPlaced(r.Context(), leg)
+	if err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
+	}
+
+	if err := legTemplate.Execute(w, session, struct {
+		Season Season
+		Leg    Leg
+		Teams  []Team
+	}{
+		Season: season,
+		Leg:    leg,
+		Teams:  teams,
+	}); err != nil {
+		w.WriteHeader(500)
+		w.Write([]byte(err.Error()))
 	}
 
 	w.WriteHeader(200)
@@ -434,21 +444,21 @@ func (e *SeasonEndpoint) GetWithoutAdmin(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.PlayerID)
+	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
 		return
 	}
 
-	playerSeason, err := e.repo.GetPlayerSeason(r.Context(), seasonID, session.PlayerID, session.PlayerID)
+	playerSeason, err := e.repo.GetPlayerSeason(r.Context(), seasonID, session.Player.ID, session.Player.ID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
 		return
 	}
 
-	if err := seasonTemplate.Execute(w, struct {
+	if err := seasonTemplate.Execute(w, session, struct {
 		Season       Season
 		PlayerSeason PlayerSeason
 	}{
@@ -470,13 +480,13 @@ func (e *SeasonEndpoint) GetWithAdmin(w http.ResponseWriter, r *http.Request, se
 		return
 	}
 
-	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.PlayerID)
+	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
 	}
 
-	if err := seasonAdminTemplate.Execute(w, season); err != nil {
+	if err := seasonAdminTemplate.Execute(w, session, season); err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
 	}
@@ -512,7 +522,7 @@ func (e *SeasonLegTeamRankEndpoint) Get(w http.ResponseWriter, r *http.Request, 
 		w.Write([]byte(err.Error()))
 	}
 
-	if err := rankTemplate.Execute(w, struct {
+	if err := rankTemplate.Execute(w, session, struct {
 		LegID uuid.UUID
 		Teams []Team
 	}{
@@ -546,7 +556,7 @@ func (e *SeasonLegTeamRankEndpoint) Post(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	predictionID, err := e.repo.CreatePrediction(r.Context(), session.PlayerID, legID)
+	predictionID, err := e.repo.CreatePrediction(r.Context(), session.Player.ID, legID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
@@ -593,7 +603,7 @@ func (e *SeasonLegRevealEndpoint) Post(w http.ResponseWriter, r *http.Request, s
 		return
 	}
 
-	prediction, err := e.repo.GetPrediction(r.Context(), session.PlayerID, legID)
+	prediction, err := e.repo.GetPrediction(r.Context(), session.Player.ID, legID)
 	if err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
@@ -639,19 +649,19 @@ func (e *SeasonLeaderboardEndpoint) Get(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.PlayerID)
+	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	seasonPlayers, err := e.repo.GetPlayersWithPlayerPerspective(r.Context(), seasonID, session.PlayerID)
+	seasonPlayers, err := e.repo.GetPlayersWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if err := leaderboardTemplate.Execute(w, struct {
+	if err := leaderboardTemplate.Execute(w, session, struct {
 		Session users.Session
 		Season  Season
 		Players []SeasonPlayer
@@ -662,6 +672,52 @@ func (e *SeasonLeaderboardEndpoint) Get(w http.ResponseWriter, r *http.Request, 
 	}); err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
+	}
+
+	w.WriteHeader(200)
+}
+
+type SeasonTeamsEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonTeamsEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
+	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	teamsRankings, err := e.repo.GetSeasonTeamRankings(r.Context(), seasonID, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	playerRankings, err := e.repo.GetSeasonTeamRankingsByPlayer(r.Context(), seasonID, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := teamsTemplate.Execute(w, session, struct {
+		Season  Season
+		Teams   []TeamRankings
+		Players []PlayerTeamRankings
+	}{
+		Season:  season,
+		Teams:   teamsRankings,
+		Players: playerRankings,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	w.WriteHeader(200)

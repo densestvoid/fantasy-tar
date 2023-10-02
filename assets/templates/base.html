@@ -13,6 +13,7 @@
                 <a href="/seasons"><button>Seasons</button></a>
             </div>
             <div style="width: 50%; text-align: right;">
+                {{.Session.Player.Name}}
                 <form style="display: inline;" method="post" action="/auth/logout">
                     <input type="submit" value="Logout">
                 </form>

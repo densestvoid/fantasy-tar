@@ -3,11 +3,13 @@
 {{define "title"}}Season{{end}}
 
 {{define "content"}}
-    {{$season := .Season}}
-    {{$playerSeason := .PlayerSeason}}
+    {{$season := .Data.Season}}
+    {{$playerSeason := .Data.PlayerSeason}}
     <h1 style="display: block; width: 100%; text-align: center;">Season {{$season.Number}}</h1>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
+        <a href="/seasons/{{$season.ID}}"><button>Me</button></a>
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
+        <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
 
     <div id="season-outcome">

@@ -69,8 +69,27 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 	return func(r chi.Router) {
 		r.Route("/login", func(r chi.Router) {
 			r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-				loginTemplate.Execute(w, nil)
-				w.WriteHeader(200)
+				sessionCookie, err := r.Cookie("SessionID")
+				if err != nil {
+					loginTemplate.Execute(w, nil)
+					w.WriteHeader(200)
+					return
+				}
+
+				sessionID, err := uuid.Parse(sessionCookie.Value)
+				if err != nil {
+					loginTemplate.Execute(w, nil)
+					w.WriteHeader(200)
+					return
+				}
+
+				if _, err := repo.GetSession(r.Context(), sessionID); err != nil {
+					loginTemplate.Execute(w, nil)
+					w.WriteHeader(200)
+					return
+				}
+
+				http.Redirect(w, r, "/", http.StatusSeeOther)
 			})
 
 			r.Post("/", func(w http.ResponseWriter, r *http.Request) {
@@ -116,8 +135,27 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 
 		r.Route("/signup", func(r chi.Router) {
 			r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-				signupTemplate.Execute(w, nil)
-				w.WriteHeader(200)
+				sessionCookie, err := r.Cookie("SessionID")
+				if err != nil {
+					signupTemplate.Execute(w, nil)
+					w.WriteHeader(200)
+					return
+				}
+
+				sessionID, err := uuid.Parse(sessionCookie.Value)
+				if err != nil {
+					signupTemplate.Execute(w, nil)
+					w.WriteHeader(200)
+					return
+				}
+
+				if _, err := repo.GetSession(r.Context(), sessionID); err != nil {
+					signupTemplate.Execute(w, nil)
+					w.WriteHeader(200)
+					return
+				}
+
+				http.Redirect(w, r, "/", http.StatusSeeOther)
 			})
 
 			r.Post("/", func(w http.ResponseWriter, r *http.Request) {

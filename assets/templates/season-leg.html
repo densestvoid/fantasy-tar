@@ -3,15 +3,15 @@
 {{define "title"}}Leg{{end}}
 
 {{define "content"}}
-    <h1>Season {{.Season.Number}}, Leg {{.Leg.Number}}</h1>
+    <h1>Season {{.Data.Season.Number}}, Leg {{.Data.Leg.Number}}</h1>
 
     <div id="leg-placements">
         <h2>Teams</h2>
         
-        <div id="placement-create" hx-get="/seasons/leg/placement/create?id={{.Leg.ID}}" hx-trigger="load, leg-update from:body">
+        <div id="placement-create" hx-get="/seasons/leg/placement/create?id={{.Data.Leg.ID}}" hx-trigger="load, leg-update from:body">
         </div>
         
-        <div id="placement-list" hx-get="/seasons/leg/placement/list?id={{.Leg.ID}}" hx-trigger="load, leg-update from:body">
+        <div id="placement-list" hx-get="/seasons/leg/placement/list?id={{.Data.Leg.ID}}" hx-trigger="load, leg-update from:body">
         </div>
     </div>
 {{end}}

@@ -3,7 +3,7 @@
 {{define "title"}}Season{{end}}
 
 {{define "content"}}
-    <h1>Season {{.Number}}</h1>
+    <h1>Season {{.Data.Number}}</h1>
 
     <div style="display: flex;">
         <div id="season-teams" style="flex: 50%;">
@@ -11,7 +11,7 @@
             <form hx-post="/seasons/team/create" hx-swap="none" hx-on::after-request="this.reset()">
                 <fieldset>
                     <legend>Create Team</legend>
-                    <input name="season-id" type="hidden" value="{{.ID}}">
+                    <input name="season-id" type="hidden" value="{{.Data.ID}}">
 
                     <label style="display: block; text-align: left;">Partner</label>
                     <input name="partnerA" type="text">
@@ -21,7 +21,7 @@
                 </fieldset>
             </form>
             
-            <div id="team-list" hx-get="/seasons/team/list?id={{.ID}}" hx-trigger="load, season-update from:body">
+            <div id="team-list" hx-get="/seasons/team/list?id={{.Data.ID}}" hx-trigger="load, season-update from:body">
             </div>
         </div>
     
@@ -30,7 +30,7 @@
             <form hx-post="/seasons/leg/create" hx-swap="none" hx-on::after-request="this.reset()">
                 <fieldset>
                     <legend>Create Leg</legend>
-                    <input name="season-id" type="hidden" value="{{.ID}}">
+                    <input name="season-id" type="hidden" value="{{.Data.ID}}">
 
                     <label style="display: block; text-align: left;">Locale</label>
                     <input name="locale" type="text">
@@ -38,14 +38,14 @@
                 </fieldset>
             </form>
             
-            <div id="leg-list" hx-get="/seasons/leg/list?id={{.ID}}" hx-trigger="load, season-update from:body">
+            <div id="leg-list" hx-get="/seasons/leg/list?id={{.Data.ID}}" hx-trigger="load, season-update from:body">
             </div>
         </div>
     </div>
 
     <hr>
 
-    {{$season := .}}
+    {{$season := .Data}}
     <div id="season-outcome">
         <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
             <caption style="font-size: larger;">Outcome</caption>

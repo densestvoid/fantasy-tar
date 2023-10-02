@@ -23,8 +23,8 @@ type Player struct {
 
 type Session struct {
 	ID           uuid.UUID
-	UserID       uuid.UUID
-	PlayerID     uuid.UUID
+	User         User
+	Player       Player
 	AdminEnabled bool
 }
 
@@ -115,13 +115,13 @@ func (r *Repository) CreateSession(ctx context.Context, userID uuid.UUID) (uuid.
 }
 
 func (r *Repository) GetSession(ctx context.Context, sessionID uuid.UUID) (Session, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT sessions.id, users.id, players.id, sessions.admin_enabled FROM sessions, users, players WHERE sessions.id = $1 AND sessions.user_id = users.id AND users.id = players.user_id", sessionID)
+	row := r.db.QueryRowContext(ctx, "SELECT sessions.id, users.id, users.email, players.id, players.name, sessions.admin_enabled FROM sessions, users, players WHERE sessions.id = $1 AND sessions.user_id = users.id AND users.id = players.user_id", sessionID)
 	if err := row.Err(); err != nil {
 		return Session{}, err
 	}
 
 	var session Session
-	return session, row.Scan(&session.ID, &session.UserID, &session.PlayerID, &session.AdminEnabled)
+	return session, row.Scan(&session.ID, &session.User.ID, &session.User.Email, &session.Player.ID, &session.Player.Name, &session.AdminEnabled)
 }
 
 func (r *Repository) UpdateSession(ctx context.Context, session Session) error {
