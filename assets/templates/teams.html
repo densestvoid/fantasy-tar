@@ -13,12 +13,12 @@
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
     </div>
 
-    <div>
-        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
-            <caption style="font-size: larger;">By Leg</caption>
+    <h2 style="font-size: larger; text-align: center;">By Leg</h2>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
             <thead>
                 <tr>
-                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Legs</th>
+                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Legs</th>
                     {{range $teamsRankings}}
                         <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black">{{.Team.PartnerA}}</th>
                     {{end}}
@@ -36,7 +36,7 @@
             </thead>
             {{range $index, $leg := $season.Legs}}
             <tr>
-                <td>Leg {{.Number}}: {{.Locale}}</td>
+                <td class="fixed-left">Leg {{.Number}}: {{.Locale}}</td>
                 {{range $teamsRankings}}
                     {{$rank := index .LegRankAvgs $index}}
                     {{if ne $rank 0.0}}
@@ -48,7 +48,7 @@
             </tr>
             {{end}}
             <tr>
-                <td style="border-top: 1px solid black;">Average</td>
+                <td class="fixed-left" style="border-top: 1px solid black;">Average</td>
                 {{range $teamsRankings}}
                     {{if ne .RankAvg 0.0}}
                         <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;">{{printf "%.2f" .RankAvg}}</td>
@@ -60,12 +60,12 @@
         </table>
     </div>
 
-    <div>
-        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
-            <caption style="font-size: larger;">By Player</caption>
+    <h2 style="font-size: larger; text-align: center;">By Player</h2>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
             <thead>
                 <tr>
-                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
+                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
                     {{range $teamsRankings}}
                         <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black">{{.Team.PartnerA}}</th>
                     {{end}}
@@ -83,7 +83,7 @@
             </thead>
             {{range $player := $playerRankings}}
             <tr>
-                <td>{{.String}}</td>
+                <td class="fixed-left">{{.String}}</td>
                 {{range $index, $team := $teamsRankings}}
                     <td style="text-align: center; border-left: 1px solid black;">{{index $player.TeamRankAvgs $team.Team.ID}}</td>
                 {{end}}

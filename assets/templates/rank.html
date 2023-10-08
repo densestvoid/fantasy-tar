@@ -70,8 +70,8 @@
 
 {{define "content"}}
     <form method="post" action="/seasons/leg/rank">
-        <input name="leg-id" type="hidden" value="{{.LegID}}">
-        {{range $index, $team := .Teams}}
+        <input name="leg-id" type="hidden" value="{{.Data.LegID}}">
+        {{range $index, $team := .Data.Teams}}
             <div>
                 <label style="text-align: left;">{{add $index 1}}</label>
                 <div class="box" draggable="true">

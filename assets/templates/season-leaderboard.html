@@ -14,12 +14,12 @@
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
 
-    <div id="season-outcome">
+    <h2 style="font-size: larger; text-align: center;">Leaderboard</h2>
+    <div id="season-outcome" style="overflow-x: auto;">
         <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
-            <caption style="font-size: larger;">Leaderboard</caption>
             <thead>
                 <tr>
-                    <th rowspan="2" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
+                    <th class="fixed-left" rowspan="2" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
                     {{range $season.Legs}}
                         <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
                     {{end}}
@@ -37,9 +37,9 @@
             {{range $players}}
             <tr>
                 {{if eq .PlayerID $session.Player.ID}}
-                    <td><a href="/seasons/{{$season.ID}}">{{.PlayerName}}</a></td>
+                    <td class="fixed-left"><a href="/seasons/{{$season.ID}}">{{.PlayerName}}</a></td>
                 {{else}}
-                    <td><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
+                    <td class="fixed-left"><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
                 {{end}}
                 {{range $index, $leg := .Legs}}
                     {{if ne $leg.Score 0}}

@@ -18,12 +18,12 @@
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
 
-    <div id="season-outcome">
-        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
-            <caption style="font-size: larger;">Team Place/Score</caption>
+    <h2 style="text-align: center; font-size: larger;">Team Place/Score</h2>
+    <div id="season-outcome" style="padding-top: 0px; overflow-x: auto;">
+        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
             <thead>
                 <tr>
-                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
+                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
                     {{range $season.Legs}}
                         <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
                     {{end}}
@@ -50,7 +50,7 @@
             </thead>
             {{range $season.Teams}}
             <tr>
-                <td>{{.String}}</td>
+                <td class="fixed-left">{{.String}}</td>
                 {{range $index, $place := .Places}}
                     {{if ne .Place 0}}
                         <td style="text-align: center; border-left: 1px solid black;">{{.Place}}</td>
@@ -71,12 +71,12 @@
         </table>
     </div>
 
-    <div id="player-outcome">
-        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
-            <caption style="font-size: larger;">Player Rank/Score</caption>
+    <h2 style="font-size: larger; text-align: center; padding-bottom: 0px;">Player Rank/Score</h2>
+    <div style="overflow-x: auto;" id="player-outcome">
+        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
             <thead>
                 <tr>
-                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
+                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
                     {{range $season.Legs}}
                         <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
                     {{end}}
@@ -103,7 +103,7 @@
             </thead>
             {{range $team := $playerSeason.Teams}}
             <tr>
-                <td>{{.String}}</td>
+                <td class="fixed-left">{{.String}}</td>
                 {{range $index, $place := .Ranks}}
                     {{if and (ne . 0) (lt $index (len $playerSeason.Predictions))}}
                         <td style="text-align: center; border-left: 1px solid black;">{{.}}</td>

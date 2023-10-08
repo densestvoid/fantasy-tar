@@ -46,12 +46,12 @@
     <hr>
 
     {{$season := .Data}}
-    <div id="season-outcome">
-        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
-            <caption style="font-size: larger;">Outcome</caption>
+    <h2 style="font-size: larger; text-align: center;">Outcome</h2>
+    <div id="season-outcome" style="overflow-x: auto;">
+        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
             <thead>
                 <tr>
-                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
+                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
                     {{range $season.Legs}}
                         <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
                     {{end}}
@@ -78,7 +78,7 @@
             </thead>
             {{range $season.Teams}}
             <tr>
-                <td>{{.String}}</td>
+                <td class="fixed-left" >{{.String}}</td>
                 {{range $index, $place := .Places}}
                     {{if ne .Place 0}}
                         <td style="text-align: center; border-left: 1px solid black;">{{.Place}}</td>
