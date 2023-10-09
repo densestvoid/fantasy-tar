@@ -12,6 +12,7 @@ import (
 	_ "github.com/lib/pq"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
+	"github.com/densestvoid/the-amazing-race-score-tracker/images"
 	"github.com/densestvoid/the-amazing-race-score-tracker/seasons"
 	"github.com/densestvoid/the-amazing-race-score-tracker/users"
 )
@@ -24,6 +25,8 @@ type Config struct {
 	DatabaseName     string
 	DatabaseUser     string
 	DatabasePassword string
+
+	ImageDirectory string
 }
 
 func main() {
@@ -62,6 +65,11 @@ func main() {
 
 	config.DatabasePassword = string(dbPasswordBytes)
 
+	config.ImageDirectory, ok = os.LookupEnv("IMAGE_DIRECTORY")
+	if !ok {
+		panic("environment variable 'DB_PASSWORD' not set")
+	}
+
 	db, err := sql.Open("postgres", fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		config.DatabaseAddr,
@@ -75,8 +83,13 @@ func main() {
 	}
 	defer db.Close()
 
+	if err := os.MkdirAll(config.ImageDirectory, os.ModeDir); err != nil {
+		panic(err)
+	}
+
 	userRepo := users.NewRepository(db)
 	seasonRepo := seasons.NewRepository(db)
+	imageRepo := images.NewRepository(config.ImageDirectory, db)
 
 	mux := chi.NewMux()
 
@@ -96,6 +109,9 @@ func main() {
 
 	// Handlers for `/seasons`
 	mux.Route("/seasons", seasons.NewMux(seasonRepo, users.NewAuthorizerMiddleware(userRepo)))
+
+	// Handlers for `/team-images`
+	mux.Route("/team-images", images.NewMux(imageRepo))
 
 	loggedMux := &LoggingHandler{
 		Handler: mux,

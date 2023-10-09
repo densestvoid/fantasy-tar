@@ -21,6 +21,7 @@ var legTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", 
 var placementFormTemplate = tar.InitTemplate("season-leg-placement-form.html")
 var rankTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "rank.html")}
 var leaderboardTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-leaderboard.html")}
+var teamTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "team.html")}
 var teamsTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "teams.html")}
 
 func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) func(chi.Router) {
@@ -105,6 +106,8 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			w.Header().Add("HX-Trigger", "season-update")
 			w.WriteHeader(200)
 		})
+
+		r.HandleFunc("/team/{team-id}", users.Authorized(&SeasonTeamEndpoint{repo: repo}))
 
 		r.HandleFunc("/team/list", func(w http.ResponseWriter, r *http.Request) {
 			if err := r.ParseForm(); err != nil {
@@ -675,6 +678,30 @@ func (e *SeasonLeaderboardEndpoint) Get(w http.ResponseWriter, r *http.Request, 
 	}
 
 	w.WriteHeader(200)
+}
+
+type SeasonTeamEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonTeamEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
+	teamID, err := uuid.Parse(chi.URLParam(r, "team-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := teamTemplate.Execute(w, session, struct {
+		TeamID uuid.UUID
+	}{
+		TeamID: teamID,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 type SeasonTeamsEndpoint struct {
