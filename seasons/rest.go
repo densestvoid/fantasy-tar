@@ -332,7 +332,11 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			w.WriteHeader(200)
 		})
 
-		r.HandleFunc("/leg/rank", users.Authorized(&SeasonLegTeamRankEndpoint{repo: repo}))
+		r.HandleFunc("/leg/rank", users.Authorized(&SeasonLegTeamRanksEndpoint{repo: repo}))
+
+		r.HandleFunc("/leg/{leg-id}/rank/finalize", users.Authorized(&SeasonLegTeamRankingsFinalizeEndpoint{repo: repo}))
+
+		r.HandleFunc("/leg/{leg-id}/rank/{rank-id}", users.Authorized(&SeasonLegTeamRankEndpoint{repo: repo}))
 
 		r.HandleFunc("/leg/reveal", users.Authorized(&SeasonLegRevealEndpoint{repo: repo}))
 
@@ -496,94 +500,188 @@ func (e *SeasonEndpoint) GetWithAdmin(w http.ResponseWriter, r *http.Request, se
 	w.WriteHeader(200)
 }
 
-type SeasonLegTeamRankEndpoint struct {
+type SeasonLegTeamRanksEndpoint struct {
 	users.AuthorizedResource
 	repo *Repository
 }
 
-func (e *SeasonLegTeamRankEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
+func (e *SeasonLegTeamRanksEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
 	if err := r.ParseForm(); err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	legID, err := uuid.Parse(r.FormValue("id"))
 	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	leg, err := e.repo.GetLeg(r.Context(), legID)
 	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
-	teams, err := e.repo.ListLegTeams(r.Context(), leg)
+	season, err := e.repo.Get(r.Context(), leg.SeasonID)
 	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	unrankedTeams, err := e.repo.ListUnrankedLegTeams(r.Context(), leg, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	rankedTeams, err := e.repo.ListRankedLegTeams(r.Context(), leg, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	usedRanks := map[int]struct{}{}
+	for _, rankedTeam := range rankedTeams {
+		usedRanks[rankedTeam.Rank] = struct{}{}
+	}
+
+	total := len(unrankedTeams) + len(rankedTeams)
+	ranks := make([]int, 0, total)
+	for i := 1; i <= total; i++ {
+		if _, ok := usedRanks[i]; ok {
+			continue
+		}
+		ranks = append(ranks, i)
 	}
 
 	if err := rankTemplate.Execute(w, session, struct {
-		LegID uuid.UUID
-		Teams []Team
+		Season        Season
+		Leg           Leg
+		UnrankedTeams []Team
+		RankedTeams   []RankedTeam
+		Ranks         []int
 	}{
-		LegID: legID,
-		Teams: teams,
+		Season:        season,
+		Leg:           leg,
+		UnrankedTeams: unrankedTeams,
+		RankedTeams:   rankedTeams,
+		Ranks:         ranks,
 	}); err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	w.WriteHeader(200)
 }
 
-func (e *SeasonLegTeamRankEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
+func (e *SeasonLegTeamRanksEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
 	if err := r.ParseForm(); err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	legID, err := uuid.Parse(r.PostFormValue("leg-id"))
 	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	leg, err := e.repo.GetLeg(r.Context(), legID)
 	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	predictionID, err := e.repo.CreatePrediction(r.Context(), session.Player.ID, legID)
-	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	teamIDs := r.PostForm["teams"]
-
-	for i, teamIDStr := range teamIDs {
-		teamID, err := uuid.Parse(teamIDStr)
+	var predictionID uuid.UUID
+	if prediction, err := e.repo.GetPrediction(r.Context(), session.Player.ID, legID); err != nil {
+		predictionID, err = e.repo.CreatePrediction(r.Context(), session.Player.ID, legID)
 		if err != nil {
-			w.WriteHeader(500)
-			w.Write([]byte(err.Error()))
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-
-		if _, err := e.repo.CreateRanking(r.Context(), predictionID, teamID, i+1); err != nil {
-			w.WriteHeader(500)
-			w.Write([]byte(err.Error()))
-			return
-		}
+	} else {
+		predictionID = prediction.ID
 	}
 
-	http.Redirect(w, r, fmt.Sprintf("/seasons/%s", leg.SeasonID), http.StatusSeeOther)
+	teamID, err := uuid.Parse(r.PostFormValue("team-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	rank, err := strconv.ParseInt(r.PostFormValue("rank"), 10, 8)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if _, err := e.repo.CreateRanking(r.Context(), predictionID, teamID, int(rank)); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/seasons/leg/rank?id=%s", leg.ID), http.StatusSeeOther)
+}
+
+type SeasonLegTeamRankEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonLegTeamRankEndpoint) Delete(w http.ResponseWriter, r *http.Request, session users.Session) {
+	legID, err := uuid.Parse(chi.URLParam(r, "leg-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	rankID, err := uuid.Parse(chi.URLParam(r, "rank-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := e.repo.DeleteRank(r.Context(), rankID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/leg/rank?id=%s", legID))
+}
+
+type SeasonLegTeamRankingsFinalizeEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonLegTeamRankingsFinalizeEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
+	legID, err := uuid.Parse(chi.URLParam(r, "leg-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	leg, err := e.repo.GetLeg(r.Context(), legID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	prediction, err := e.repo.GetPrediction(r.Context(), session.Player.ID, legID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	prediction.Finalized = true
+
+	if err := e.repo.UpdatePrediction(r.Context(), prediction); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/%s", leg.SeasonID))
 }
 
 type SeasonLegRevealEndpoint struct {

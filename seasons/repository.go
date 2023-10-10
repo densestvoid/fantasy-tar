@@ -301,8 +301,23 @@ func (r *Repository) ListLegs(ctx context.Context, season Season) ([]Leg, error)
 	return legs, nil
 }
 
-func (r *Repository) ListLegTeams(ctx context.Context, leg Leg) ([]Team, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT id, partner_a, partner_b FROM teams WHERE season_id = $1 AND id NOT IN (SELECT team_id FROM placements INNER JOIN legs ON legs.id = placements.leg_id WHERE legs.number < $2 AND placements.eliminated)", leg.SeasonID, leg.Number)
+func (r *Repository) ListUnrankedLegTeams(ctx context.Context, leg Leg, playerID uuid.UUID) ([]Team, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, partner_a, partner_b
+		FROM teams
+		WHERE season_id = $1 AND id NOT IN (
+			SELECT team_id
+			FROM placements
+				INNER JOIN legs ON legs.id = placements.leg_id
+			WHERE legs.number < $2 AND placements.eliminated
+		) AND id NOT IN (
+			SELECT teams.id
+			FROM teams
+				INNER JOIN rankings on rankings.team_id = teams.id
+				INNER JOIN predictions on predictions.id = rankings.prediction_id
+			WHERE predictions.leg_id = $3 AND predictions.player_id = $4
+		)
+	`, leg.SeasonID, leg.Number, leg.ID, playerID)
 	if err != nil {
 		return nil, err
 	}
@@ -318,6 +333,48 @@ func (r *Repository) ListLegTeams(ctx context.Context, leg Leg) ([]Team, error) 
 	}
 
 	return teams, nil
+}
+
+type RankedTeam struct {
+	Team
+	RankID uuid.UUID
+	Rank   int
+}
+
+func (r *Repository) ListRankedLegTeams(ctx context.Context, leg Leg, playerID uuid.UUID) ([]RankedTeam, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT teams.id, partner_a, partner_b, rankings.id, rankings.rank
+		FROM teams
+			INNER JOIN rankings on rankings.team_id = teams.id
+			INNER JOIN predictions on predictions.id = rankings.prediction_id AND predictions.leg_id = $3
+		WHERE season_id = $1 AND predictions.player_id = $4 AND teams.id NOT IN (
+			SELECT team_id
+			FROM placements
+				INNER JOIN legs ON legs.id = placements.leg_id
+			WHERE legs.number < $2 AND placements.eliminated
+		)
+		ORDER BY rank ASC
+	`, leg.SeasonID, leg.Number, leg.ID, playerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var teams []RankedTeam
+	for rows.Next() {
+		var team RankedTeam
+		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB, &team.RankID, &team.Rank); err != nil {
+			return nil, err
+		}
+		teams = append(teams, team)
+	}
+
+	return teams, nil
+}
+
+func (r *Repository) DeleteRank(ctx context.Context, rankID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM rankings WHERE id = $1", rankID)
+	return err
 }
 
 func (r *Repository) ListLegTeamsNotPlaced(ctx context.Context, leg Leg) ([]Team, error) {
@@ -399,7 +456,7 @@ func (r *Repository) UpdatePlacement(ctx context.Context, placement Placement) e
 func (r *Repository) CreatePrediction(ctx context.Context, playerID, legID uuid.UUID) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
-		"INSERT INTO predictions (id, player_id, leg_id, revealed) VALUES (uuid_generate_v4(), $1, $2, false) RETURNING id",
+		"INSERT INTO predictions (id, player_id, leg_id, revealed, finalized) VALUES (uuid_generate_v4(), $1, $2, false, false) RETURNING id",
 		playerID,
 		legID,
 	)
@@ -435,11 +492,12 @@ type Rank struct {
 }
 
 type Prediction struct {
-	ID       uuid.UUID
-	PlayerID uuid.UUID
-	LegID    uuid.UUID
-	Revealed bool
-	Ranks    []Rank
+	ID        uuid.UUID
+	PlayerID  uuid.UUID
+	LegID     uuid.UUID
+	Finalized bool
+	Revealed  bool
+	Ranks     []Rank
 }
 
 type PlayerSeason struct {
@@ -456,13 +514,13 @@ type PlayerTeam struct {
 }
 
 func (r *Repository) GetPrediction(ctx context.Context, playerID, legID uuid.UUID) (Prediction, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT id, player_id, leg_id, revealed FROM predictions WHERE player_id = $1 AND leg_id = $2", playerID, legID)
+	row := r.db.QueryRowContext(ctx, "SELECT id, player_id, leg_id, revealed, finalized FROM predictions WHERE player_id = $1 AND leg_id = $2", playerID, legID)
 	if err := row.Err(); err != nil {
 		return Prediction{}, err
 	}
 
 	var prediction Prediction
-	if err := row.Scan(&prediction.ID, &prediction.PlayerID, &prediction.LegID, &prediction.Revealed); err != nil {
+	if err := row.Scan(&prediction.ID, &prediction.PlayerID, &prediction.LegID, &prediction.Revealed, &prediction.Finalized); err != nil {
 		return Prediction{}, err
 	}
 
@@ -503,7 +561,9 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 		if err != nil {
 			continue
 		}
-		season.Predictions = append(season.Predictions, prediction)
+		if prediction.Finalized {
+			season.Predictions = append(season.Predictions, prediction)
+		}
 	}
 
 	teamRows, err := r.db.QueryContext(ctx, `
@@ -580,7 +640,7 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 }
 
 func (r *Repository) UpdatePrediction(ctx context.Context, prediction Prediction) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE predictions SET revealed = $1 WHERE id = $2", prediction.Revealed, prediction.ID)
+	_, err := r.db.ExecContext(ctx, "UPDATE predictions SET revealed = $1, finalized = $2 WHERE id = $3", prediction.Revealed, prediction.Finalized, prediction.ID)
 	return err
 }
 
