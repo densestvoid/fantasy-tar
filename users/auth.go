@@ -12,6 +12,7 @@ import (
 type AuthorizedResourcer interface {
 	Get(w http.ResponseWriter, r *http.Request, session Session)
 	Post(w http.ResponseWriter, r *http.Request, session Session)
+	Patch(w http.ResponseWriter, r *http.Request, session Session)
 	Delete(w http.ResponseWriter, r *http.Request, session Session)
 }
 
@@ -22,6 +23,10 @@ func (AuthorizedResource) Get(w http.ResponseWriter, r *http.Request, session Se
 }
 
 func (AuthorizedResource) Post(w http.ResponseWriter, r *http.Request, session Session) {
+	http.NotFound(w, r)
+}
+
+func (AuthorizedResource) Patch(w http.ResponseWriter, r *http.Request, session Session) {
 	http.NotFound(w, r)
 }
 
@@ -70,6 +75,8 @@ func Authorized(resource AuthorizedResourcer) http.HandlerFunc {
 			resource.Get(w, r, session)
 		case http.MethodPost:
 			resource.Post(w, r, session)
+		case http.MethodPatch:
+			resource.Patch(w, r, session)
 		case http.MethodDelete:
 			resource.Delete(w, r, session)
 		}

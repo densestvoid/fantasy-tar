@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"html/template"
 	"path"
+	"strconv"
+	"strings"
 )
 
 //go:embed assets/js/*.js assets/images/*
@@ -23,6 +25,9 @@ func InitTemplate(names ...string) *template.Template {
 	funcs := template.FuncMap{
 		"add": func(a, b int) int {
 			return a + b
+		},
+		"floatf": func(f float64) string {
+			return strings.TrimRight(strconv.FormatFloat(f, 'f', 2, 64), ".0")
 		},
 	}
 

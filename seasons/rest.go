@@ -5,15 +5,17 @@ import (
 	"net/http"
 	"strconv"
 
-	tar "github.com/densestvoid/the-amazing-race-score-tracker"
-	"github.com/densestvoid/the-amazing-race-score-tracker/users"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+
+	tar "github.com/densestvoid/the-amazing-race-score-tracker"
+	"github.com/densestvoid/the-amazing-race-score-tracker/users"
 )
 
 var seasonsTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "seasons.html")}
 var seasonsListTemplate = tar.InitTemplate("seasons-list.html")
 var seasonsAdminTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "seasons-admin.html")}
+var seasonInitTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-init.html")}
 var seasonTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season.html")}
 var seasonViewTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-view.html")}
 var seasonAdminTemplate = users.SessionTemplate{Template: tar.InitTemplate("base.html", "season-admin.html")}
@@ -52,7 +54,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			}
 
 			w.Header().Add("HX-Trigger", "season-update")
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.HandleFunc("/list", func(w http.ResponseWriter, r *http.Request) {
@@ -73,10 +75,14 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 				return
 			}
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.HandleFunc("/{season-id}", users.Authorized(&SeasonEndpoint{repo: repo}))
+
+		r.HandleFunc("/{season-id}/play", users.Authorized(&SeasonPlayEndpoint{repo: repo}))
+
+		r.HandleFunc("/{season-id}/view", users.Authorized(&SeasonViewEndpoint{repo: repo}))
 
 		r.HandleFunc("/{season-id}/player/{player-id}", users.Authorized(&SeasonPlayerEndpoint{repo: repo}))
 
@@ -84,12 +90,14 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			if err := r.ParseForm(); err != nil {
 				w.WriteHeader(500)
 				w.Write([]byte(err.Error()))
+				return
 			}
 
 			seasonID, err := uuid.Parse(r.PostFormValue("season-id"))
 			if err != nil {
 				w.WriteHeader(500)
 				w.Write([]byte(err.Error()))
+				return
 			}
 
 			partnerA := r.PostFormValue("partnerA")
@@ -101,13 +109,14 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			}); err != nil {
 				w.WriteHeader(500)
 				w.Write([]byte(err.Error()))
+				return
 			}
 
 			w.Header().Add("HX-Trigger", "season-update")
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
-		r.HandleFunc("/team/{team-id}", users.Authorized(&SeasonTeamEndpoint{repo: repo}))
+		r.HandleFunc("/{season-id}/team/{team-id}", users.Authorized(&SeasonTeamEndpoint{repo: repo}))
 
 		r.HandleFunc("/team/list", func(w http.ResponseWriter, r *http.Request) {
 			if err := r.ParseForm(); err != nil {
@@ -134,11 +143,11 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			}
 
 			tar.ListTemplate.Execute(w, tar.List[Team]{
-				Endpoint: "team",
+				Endpoint: fmt.Sprintf("/seasons/%s/team", seasonID),
 				Items:    teams,
 			})
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.HandleFunc("/leg/create", func(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +178,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 			}
 
 			w.Header().Add("HX-Trigger", "leg-update")
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.HandleFunc("/leg/list", func(w http.ResponseWriter, r *http.Request) {
@@ -201,7 +210,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 				Items:    legs,
 			})
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.HandleFunc("/{season-id}/leg/{leg-id}", users.Authorized(&SeasonLegEndpoint{repo: repo}))
@@ -243,7 +252,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 					w.Write([]byte(err.Error()))
 				}
 
-				w.WriteHeader(200)
+				w.WriteHeader(http.StatusOK)
 			case http.MethodPost:
 				if err := r.ParseForm(); err != nil {
 					w.WriteHeader(500)
@@ -293,7 +302,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 				}
 
 				w.Header().Add("HX-Trigger", "leg-update")
-				w.WriteHeader(200)
+				w.WriteHeader(http.StatusOK)
 			}
 		})
 
@@ -329,7 +338,7 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 				w.Write([]byte(err.Error()))
 			}
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.HandleFunc("/leg/rank", users.Authorized(&SeasonLegTeamRanksEndpoint{repo: repo}))
@@ -343,6 +352,8 @@ func NewMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) fu
 		r.HandleFunc("/{season-id}/leaderboard", users.Authorized(&SeasonLeaderboardEndpoint{repo: repo}))
 
 		r.HandleFunc("/{season-id}/teams", users.Authorized(&SeasonTeamsEndpoint{repo: repo}))
+
+		r.HandleFunc("/{season-id}/leg/{leg-id}/finalize", users.Authorized(&SeasonLegFinalizeEndpoint{repo: repo}))
 	}
 }
 
@@ -365,7 +376,7 @@ func (e *SeasonsEndpoint) GetWithoutAdmin(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonsEndpoint) GetWithAdmin(w http.ResponseWriter, r *http.Request, session users.Session) {
@@ -374,7 +385,7 @@ func (e *SeasonsEndpoint) GetWithAdmin(w http.ResponseWriter, r *http.Request, s
 		return
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 type SeasonLegEndpoint struct {
@@ -426,7 +437,7 @@ func (e *SeasonLegEndpoint) Get(w http.ResponseWriter, r *http.Request, session 
 		w.Write([]byte(err.Error()))
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 type SeasonEndpoint struct {
@@ -435,69 +446,76 @@ type SeasonEndpoint struct {
 }
 
 func (e *SeasonEndpoint) Get(w http.ResponseWriter, r *http.Request, session users.Session) {
-	switch session.AdminEnabled {
-	case false:
-		e.GetWithoutAdmin(w, r, session)
-	case true:
-		e.GetWithAdmin(w, r, session)
-	}
-}
-
-func (e *SeasonEndpoint) GetWithoutAdmin(w http.ResponseWriter, r *http.Request, session users.Session) {
-	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
-	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
-	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	playerSeason, err := e.repo.GetPlayerSeason(r.Context(), seasonID, session.Player.ID, session.Player.ID)
-	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	if err := seasonTemplate.Execute(w, session, struct {
-		Season       Season
-		PlayerSeason PlayerSeason
-	}{
-		Season:       season,
-		PlayerSeason: playerSeason,
-	}); err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	w.WriteHeader(200)
-}
-
-func (e *SeasonEndpoint) GetWithAdmin(w http.ResponseWriter, r *http.Request, session users.Session) {
 	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	season, err := e.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
-	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+	if ok, err := e.repo.PlayerSeasonInitialized(r.Context(), seasonID, session.Player.ID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	} else if ok {
+		http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", seasonID), http.StatusSeeOther)
+		return
 	}
 
-	if err := seasonAdminTemplate.Execute(w, session, season); err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+	season, err := e.repo.Get(r.Context(), seasonID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
-	w.WriteHeader(200)
+
+	if err := seasonInitTemplate.Execute(w, session, struct {
+		Season Season
+	}{
+		Season: season,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+type SeasonPlayEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonPlayEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
+	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := e.repo.CreatePlayerSeason(r.Context(), seasonID, session.Player.ID, false); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", seasonID), http.StatusSeeOther)
+}
+
+type SeasonViewEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonViewEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
+	seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := e.repo.CreatePlayerSeason(r.Context(), seasonID, session.Player.ID, true); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", seasonID), http.StatusSeeOther)
 }
 
 type SeasonLegTeamRanksEndpoint struct {
@@ -572,7 +590,7 @@ func (e *SeasonLegTeamRanksEndpoint) Get(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonLegTeamRanksEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
@@ -593,15 +611,15 @@ func (e *SeasonLegTeamRanksEndpoint) Post(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var predictionID uuid.UUID
-	if prediction, err := e.repo.GetPrediction(r.Context(), session.Player.ID, legID); err != nil {
-		predictionID, err = e.repo.CreatePrediction(r.Context(), session.Player.ID, legID)
+	var playerLegID uuid.UUID
+	if playerLeg, err := e.repo.GetPlayerLeg(r.Context(), session.Player.ID, legID); err != nil {
+		playerLegID, err = e.repo.CreatePlayerLeg(r.Context(), session.Player.ID, legID)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	} else {
-		predictionID = prediction.ID
+		playerLegID = playerLeg.ID
 	}
 
 	teamID, err := uuid.Parse(r.PostFormValue("team-id"))
@@ -616,7 +634,7 @@ func (e *SeasonLegTeamRanksEndpoint) Post(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if _, err := e.repo.CreateRanking(r.Context(), predictionID, teamID, int(rank)); err != nil {
+	if _, err := e.repo.CreateRanking(r.Context(), playerLegID, teamID, int(rank)); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -668,20 +686,20 @@ func (e *SeasonLegTeamRankingsFinalizeEndpoint) Post(w http.ResponseWriter, r *h
 		return
 	}
 
-	prediction, err := e.repo.GetPrediction(r.Context(), session.Player.ID, legID)
+	playerLeg, err := e.repo.GetPlayerLeg(r.Context(), session.Player.ID, legID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	prediction.Finalized = true
+	playerLeg.Finalized = true
 
-	if err := e.repo.UpdatePrediction(r.Context(), prediction); err != nil {
+	if err := e.repo.UpdatePlayerLeg(r.Context(), playerLeg); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/%s", leg.SeasonID))
+	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/%s/player/%s", leg.SeasonID, session.Player.ID))
 }
 
 type SeasonLegRevealEndpoint struct {
@@ -697,29 +715,27 @@ func (e *SeasonLegRevealEndpoint) Post(w http.ResponseWriter, r *http.Request, s
 		return
 	}
 
-	leg, err := e.repo.GetLeg(r.Context(), legID)
+	playerLeg, err := e.repo.GetPlayerLeg(r.Context(), session.Player.ID, legID)
 	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
+		_, err = e.repo.CreatePlayerLeg(r.Context(), session.Player.ID, legID)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if playerLeg, err = e.repo.GetPlayerLeg(r.Context(), session.Player.ID, legID); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+
+	playerLeg.Revealed = true
+
+	if err := e.repo.UpdatePlayerLeg(r.Context(), playerLeg); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	prediction, err := e.repo.GetPrediction(r.Context(), session.Player.ID, legID)
-	if err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	prediction.Revealed = true
-
-	if err := e.repo.UpdatePrediction(r.Context(), prediction); err != nil {
-		w.WriteHeader(500)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	http.Redirect(w, r, fmt.Sprintf("/seasons/%s", leg.SeasonID), http.StatusSeeOther)
+	http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
 }
 
 type SeasonLeaderboardEndpoint struct {
@@ -756,6 +772,20 @@ func (e *SeasonLeaderboardEndpoint) Get(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
+	nextPlayerLeg, err := e.repo.GetNextPlayerLeg(r.Context(), seasonID, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Println(nextPlayerLeg)
+
+	viewOnly, err := e.repo.SeasonViewOnly(r.Context(), seasonID, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
 	seasonPlayers, err := e.repo.GetPlayersWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -763,19 +793,23 @@ func (e *SeasonLeaderboardEndpoint) Get(w http.ResponseWriter, r *http.Request, 
 	}
 
 	if err := leaderboardTemplate.Execute(w, session, struct {
-		Session users.Session
-		Season  Season
-		Players []SeasonPlayer
+		Session       users.Session
+		Season        Season
+		NextPlayerLeg *Leg
+		ViewOnly      bool
+		Players       []SeasonPlayer
 	}{
-		Session: session,
-		Season:  season,
-		Players: seasonPlayers,
+		Session:       session,
+		Season:        season,
+		NextPlayerLeg: nextPlayerLeg,
+		ViewOnly:      viewOnly,
+		Players:       seasonPlayers,
 	}); err != nil {
 		w.WriteHeader(500)
 		w.Write([]byte(err.Error()))
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 type SeasonTeamEndpoint struct {
@@ -820,6 +854,12 @@ func (e *SeasonTeamsEndpoint) Get(w http.ResponseWriter, r *http.Request, sessio
 		return
 	}
 
+	viewOnly, err := e.repo.SeasonViewOnly(r.Context(), seasonID, session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
 	teamsRankings, err := e.repo.GetSeasonTeamRankings(r.Context(), seasonID, session.Player.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -833,17 +873,40 @@ func (e *SeasonTeamsEndpoint) Get(w http.ResponseWriter, r *http.Request, sessio
 	}
 
 	if err := teamsTemplate.Execute(w, session, struct {
-		Season  Season
-		Teams   []TeamRankings
-		Players []PlayerTeamRankings
+		Season   Season
+		ViewOnly bool
+		Teams    []TeamRankings
+		Players  []PlayerTeamRankings
 	}{
-		Season:  season,
-		Teams:   teamsRankings,
-		Players: playerRankings,
+		Season:   season,
+		ViewOnly: viewOnly,
+		Teams:    teamsRankings,
+		Players:  playerRankings,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
+}
+
+type SeasonLegFinalizeEndpoint struct {
+	users.AuthorizedResource
+	repo *Repository
+}
+
+func (e *SeasonLegFinalizeEndpoint) Post(w http.ResponseWriter, r *http.Request, session users.Session) {
+	legID, err := uuid.Parse(chi.URLParam(r, "leg-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := e.repo.FinalizeLeg(r.Context(), legID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("HX-Redirect", r.Referer())
+	w.WriteHeader(http.StatusOK)
 }

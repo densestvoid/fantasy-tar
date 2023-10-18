@@ -7,7 +7,7 @@
     {{$playerSeason := .Data.PlayerSeason}}
     <h1 style="display: block; width: 100%; text-align: center;">Season {{$season.Number}}</h1>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
-        <a href="/seasons/{{$season.ID}}"><button>Me</button></a>
+        {{if not .Data.ViewOnly}}<a href="/seasons/{{$season.ID}}/player/{{.Session.Player.ID}}"><button>Me</button></a>{{end}}
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
@@ -42,20 +42,16 @@
                     {{end}}
                 </tr>
             </thead>
-            {{range $season.Teams}}
+            {{range $team := $season.Teams}}
             <tr>
                 <td>{{.String}}</td>
-                {{range $index, $place := .Places}}
-                    {{if ne .Place 0}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{.Place}}</td>
+                {{range $index, $leg := $season.Legs}}
+                    {{if lt $index (len $team.Places)}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{(index $team.Places $index).Place}}</td>
+                        <td style="text-align: center;">{{(index $team.Places $index).WeightedPlace}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;"></td>
-                    {{end}}
-
-                    {{if ne .WeightedPlace 0}}
-                        <td style="text-align: center;">{{.WeightedPlace}}</td>
-                    {{else}}
-                        <td style="text-align: center;"></td>
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                        <td style="text-align: center;">-</td>
                     {{end}}
                 {{end}}
                 <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .PlaceAverage}}</td>
@@ -98,17 +94,17 @@
             {{range $team := $playerSeason.Teams}}
             <tr>
                 <td>{{.String}}</td>
-                {{range $index, $place := .Ranks}}
-                    {{if and (ne . 0) (lt $index (len $playerSeason.Predictions))}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{.}}</td>
+                {{range $index, $leg := $season.Legs}}
+                    {{if and (lt $index (len $team.Ranks)) (ne (index $team.Ranks $index) 0)}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{index $team.Ranks $index}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;"></td>
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
                     {{end}}
 
-                    {{if ne (index $team.Scores $index) 0}}
+                    {{if and (lt $index (len $team.Scores)) (ne (index $team.Scores $index) 0)}}
                         <td style="text-align: center;">{{index $team.Scores $index}}</td>
                     {{else}}
-                        <td style="text-align: center;"></td>
+                        <td style="text-align: center;">-</td>
                     {{end}}
                 {{end}}
                 <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .RankAverage}}</td>

@@ -92,6 +92,7 @@ func main() {
 	imageRepo := images.NewRepository(config.ImageDirectory, db)
 
 	mux := chi.NewMux()
+	authMiddleware := users.NewAuthorizerMiddleware(userRepo)
 
 	// No home screen yet, route to seasons list
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -104,11 +105,14 @@ func main() {
 	// Handler for `/auth``
 	mux.Route("/auth", users.NewAuthMux(userRepo))
 
+	// Handlers for `/users`
+	mux.Route("/user", users.NewUserMux(userRepo, authMiddleware))
+
 	// Handlers for `/players`
-	mux.Route("/leaderboard", users.NewPlayerMux(userRepo))
+	mux.Route("/player", users.NewPlayerMux(userRepo, authMiddleware))
 
 	// Handlers for `/seasons`
-	mux.Route("/seasons", seasons.NewMux(seasonRepo, users.NewAuthorizerMiddleware(userRepo)))
+	mux.Route("/seasons", seasons.NewMux(seasonRepo, authMiddleware))
 
 	// Handlers for `/team-images`
 	mux.Route("/team-images", images.NewMux(imageRepo))

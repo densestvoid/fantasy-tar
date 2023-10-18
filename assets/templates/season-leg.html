@@ -13,5 +13,9 @@
         
         <div id="placement-list" hx-get="/seasons/leg/placement/list?id={{.Data.Leg.ID}}" hx-trigger="load, leg-update from:body">
         </div>
+
+        {{if not .Data.Leg.Finalized}}
+            <button hx-post="/seasons/{{.Data.Season.ID}}/leg/{{.Data.Leg.ID}}/finalize">Finalize</button>
+        {{end}}
     </div>
 {{end}}

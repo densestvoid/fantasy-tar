@@ -9,7 +9,7 @@
     <h1 style="display: block; width: 100%; text-align: center;">Season {{$season.Number}}</h1>
     <h2 style="display: block; width: 100%; text-align: center;">Team Rank Averages</h2>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
-        <a href="/seasons/{{$season.ID}}"><button>Me</button></a>
+        {{if not .Data.ViewOnly}}<a href="/seasons/{{$season.ID}}/player/{{.Session.Player.ID}}"><button>Me</button></a>{{end}}
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
     </div>
 
@@ -40,9 +40,9 @@
                 {{range $teamsRankings}}
                     {{$rank := index .LegRankAvgs $index}}
                     {{if ne $rank 0.0}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" $rank}}</td>
+                        <td style="text-align: center; border-left: 1px solid black;">{{floatf $rank}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;"></td>
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
                     {{end}}
                 {{end}}
             </tr>
@@ -51,9 +51,9 @@
                 <td class="fixed-left" style="border-top: 1px solid black;">Average</td>
                 {{range $teamsRankings}}
                     {{if ne .RankAvg 0.0}}
-                        <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;">{{printf "%.2f" .RankAvg}}</td>
+                        <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;">{{floatf .RankAvg}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;"></td>
+                        <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;">0</td>
                     {{end}}
                 {{end}}
             </tr>
@@ -85,7 +85,11 @@
             <tr>
                 <td class="fixed-left">{{.String}}</td>
                 {{range $index, $team := $teamsRankings}}
-                    <td style="text-align: center; border-left: 1px solid black;">{{index $player.TeamRankAvgs $team.Team.ID}}</td>
+                    {{if ne (index $player.TeamRankAvgs $team.Team.ID) 0.0}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{floatf (index $player.TeamRankAvgs $team.Team.ID)}}</td>
+                    {{else}}
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                    {{end}}
                 {{end}}
             </tr>
             {{end}}

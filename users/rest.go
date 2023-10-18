@@ -5,26 +5,127 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 )
 
 var playersTemplate = tar.InitTemplate("base.html", "players.html")
+var userTemplate = SessionTemplate{tar.InitTemplate("base.html", "user.html")}
 var loginTemplate = tar.InitTemplate("login.html")
 var signupTemplate = tar.InitTemplate("signup.html")
 
-func NewPlayerMux(repo *Repository) func(chi.Router) {
+func NewUserMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) func(chi.Router) {
 	return func(r chi.Router) {
+		r.Use(authMiddleware)
+
+		r.HandleFunc("/", Authorized(&UserEndpoint{repo: repo}))
+
+		r.HandleFunc("/email", Authorized(&UserEmailEndpoint{repo: repo}))
+
+		r.HandleFunc("/password", Authorized(&UserPasswordEndpoint{repo: repo}))
+	}
+}
+
+type UserEndpoint struct {
+	AuthorizedResource
+	repo *Repository
+}
+
+func (e *UserEndpoint) Get(w http.ResponseWriter, r *http.Request, session Session) {
+	if err := userTemplate.Execute(w, session, nil); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+type UserEmailEndpoint struct {
+	AuthorizedResource
+	repo *Repository
+}
+
+func (e *UserEmailEndpoint) Patch(w http.ResponseWriter, r *http.Request, session Session) {
+	user, err := e.repo.GetUserByID(r.Context(), session.User.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	user.Email = r.PostFormValue("email")
+
+	if err := e.repo.UpdateUser(r.Context(), user); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+type UserPasswordEndpoint struct {
+	AuthorizedResource
+	repo *Repository
+}
+
+func (e *UserPasswordEndpoint) Patch(w http.ResponseWriter, r *http.Request, session Session) {
+	user, err := e.repo.GetUserByID(r.Context(), session.User.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(r.PostFormValue("current-password"))); err != nil {
+		http.Error(w, "new password mismatch", http.StatusInternalServerError)
+		return
+	}
+
+	newPassword := r.PostFormValue("new-password")
+	confirmPassword := r.PostFormValue("confirm-password")
+	if newPassword != confirmPassword {
+		http.Error(w, "new password mismatch", http.StatusInternalServerError)
+		return
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newPassword), HashingCost)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	user.HashedPassword = string(hashedPassword)
+
+	if err := e.repo.UpdateUser(r.Context(), user); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func NewPlayerMux(repo *Repository, authMiddleware func(http.Handler) http.Handler) func(chi.Router) {
+	return func(r chi.Router) {
+		r.Use(authMiddleware)
+
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 			if err := playersTemplate.Execute(w, nil); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.Get("/create", func(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +143,7 @@ func NewPlayerMux(repo *Repository) func(chi.Router) {
 			}
 
 			w.Header().Add("HX-Trigger", "player-update")
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.Get("/list", func(w http.ResponseWriter, r *http.Request) {
@@ -60,9 +161,38 @@ func NewPlayerMux(repo *Repository) func(chi.Router) {
 				w.Write([]byte(err.Error()))
 			}
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
+
+		r.HandleFunc("/name", Authorized(&PlayerNameEndpoint{repo: repo}))
 	}
+}
+
+type PlayerNameEndpoint struct {
+	AuthorizedResource
+	repo *Repository
+}
+
+func (e *PlayerNameEndpoint) Patch(w http.ResponseWriter, r *http.Request, session Session) {
+	player, err := e.repo.GetPlayer(r.Context(), session.Player.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	player.Name = r.PostFormValue("name")
+
+	if err := e.repo.UpdatePlayer(r.Context(), player); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func NewAuthMux(repo *Repository) func(chi.Router) {
@@ -72,20 +202,20 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 				sessionCookie, err := r.Cookie("SessionID")
 				if err != nil {
 					loginTemplate.Execute(w, nil)
-					w.WriteHeader(200)
+					w.WriteHeader(http.StatusOK)
 					return
 				}
 
 				sessionID, err := uuid.Parse(sessionCookie.Value)
 				if err != nil {
 					loginTemplate.Execute(w, nil)
-					w.WriteHeader(200)
+					w.WriteHeader(http.StatusOK)
 					return
 				}
 
 				if _, err := repo.GetSession(r.Context(), sessionID); err != nil {
 					loginTemplate.Execute(w, nil)
-					w.WriteHeader(200)
+					w.WriteHeader(http.StatusOK)
 					return
 				}
 
@@ -138,20 +268,20 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 				sessionCookie, err := r.Cookie("SessionID")
 				if err != nil {
 					signupTemplate.Execute(w, nil)
-					w.WriteHeader(200)
+					w.WriteHeader(http.StatusOK)
 					return
 				}
 
 				sessionID, err := uuid.Parse(sessionCookie.Value)
 				if err != nil {
 					signupTemplate.Execute(w, nil)
-					w.WriteHeader(200)
+					w.WriteHeader(http.StatusOK)
 					return
 				}
 
 				if _, err := repo.GetSession(r.Context(), sessionID); err != nil {
 					signupTemplate.Execute(w, nil)
-					w.WriteHeader(200)
+					w.WriteHeader(http.StatusOK)
 					return
 				}
 
@@ -166,6 +296,11 @@ func NewAuthMux(repo *Repository) func(chi.Router) {
 				}
 
 				password := r.PostFormValue("password")
+				passwordConfirmation := r.PostFormValue("password-confirmation")
+				if password != passwordConfirmation {
+					http.Error(w, "password mismatch", http.StatusInternalServerError)
+					return
+				}
 
 				hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), HashingCost)
 				if err != nil {

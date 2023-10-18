@@ -38,7 +38,7 @@
                 </fieldset>
             </form>
             
-            <div id="leg-list" hx-get="/seasons/leg/list?id={{.Data.ID}}" hx-trigger="load, season-update from:body">
+            <div id="leg-list" hx-get="/seasons/leg/list?id={{.Data.ID}}" hx-trigger="load, leg-update from:body">
             </div>
         </div>
     </div>
@@ -76,20 +76,16 @@
                     {{end}}
                 </tr>
             </thead>
-            {{range $season.Teams}}
+            {{range $team := $season.Teams}}
             <tr>
                 <td class="fixed-left" >{{.String}}</td>
-                {{range $index, $place := .Places}}
-                    {{if ne .Place 0}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{.Place}}</td>
+                {{range $index, $leg := $season.Legs}}
+                    {{if lt $index (len $team.Places)}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{(index $team.Places $index).Place}}</td>
+                        <td style="text-align: center;">{{(index $team.Places $index).WeightedPlace}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;"></td>
-                    {{end}}
-
-                    {{if ne .WeightedPlace 0}}
-                        <td style="text-align: center;">{{.WeightedPlace}}</td>
-                    {{else}}
-                        <td style="text-align: center;"></td>
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                        <td style="text-align: center;">-</td>
                     {{end}}
                 {{end}}
                 <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .PlaceAverage}}</td>

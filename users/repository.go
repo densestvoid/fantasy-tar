@@ -51,13 +51,13 @@ func (r *Repository) CreatePlayer(ctx context.Context, player Player) (uuid.UUID
 }
 
 func (r *Repository) GetPlayer(ctx context.Context, id uuid.UUID) (Player, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT name FROM players WHERE id = ? LIMIT 1", id)
+	row := r.db.QueryRowContext(ctx, "SELECT id, user_id, name FROM players WHERE id = $1 LIMIT 1", id)
 	if err := row.Err(); err != nil {
 		return Player{}, err
 	}
 
 	var player Player
-	return player, row.Scan(&player.Name)
+	return player, row.Scan(&player.ID, &player.UserID, &player.Name)
 }
 
 func (r *Repository) ListPlayers(ctx context.Context) ([]Player, error) {
@@ -80,7 +80,7 @@ func (r *Repository) ListPlayers(ctx context.Context) ([]Player, error) {
 }
 
 func (r *Repository) UpdatePlayer(ctx context.Context, player Player) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE players SET name = ? WHERE id = ?", player.Name, player.ID)
+	_, err := r.db.ExecContext(ctx, "UPDATE players SET name = $1 WHERE id = $2", player.Name, player.ID)
 	return err
 }
 
@@ -94,6 +94,16 @@ func (r *Repository) CreateUser(ctx context.Context, user User) (uuid.UUID, erro
 	return id, row.Scan(&id)
 }
 
+func (r *Repository) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
+	row := r.db.QueryRowContext(ctx, "SELECT id, email, password FROM users WHERE id = $1", id)
+	if err := row.Err(); err != nil {
+		return User{}, err
+	}
+
+	var user User
+	return user, row.Scan(&user.ID, &user.Email, &user.HashedPassword)
+}
+
 func (r *Repository) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	row := r.db.QueryRowContext(ctx, "SELECT id, email, password FROM users WHERE email = $1", email)
 	if err := row.Err(); err != nil {
@@ -102,6 +112,11 @@ func (r *Repository) GetUserByEmail(ctx context.Context, email string) (User, er
 
 	var user User
 	return user, row.Scan(&user.ID, &user.Email, &user.HashedPassword)
+}
+
+func (r *Repository) UpdateUser(ctx context.Context, user User) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE users SET email = $1, password = $2 WHERE id = $3", user.Email, user.HashedPassword, user.ID)
+	return err
 }
 
 func (r *Repository) CreateSession(ctx context.Context, userID uuid.UUID) (uuid.UUID, error) {

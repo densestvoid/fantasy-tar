@@ -41,10 +41,11 @@ type TablePlacement struct {
 }
 
 type Leg struct {
-	ID       uuid.UUID
-	SeasonID uuid.UUID
-	Number   int
-	Locale   string
+	ID        uuid.UUID
+	SeasonID  uuid.UUID
+	Number    int
+	Locale    string
+	Finalized bool
 }
 
 func (l Leg) String() string {

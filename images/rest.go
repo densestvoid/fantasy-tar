@@ -1,7 +1,6 @@
 package images
 
 import (
-	"fmt"
 	"image"
 	"image/jpeg"
 	"net/http"
@@ -30,7 +29,7 @@ func NewMux(repo *Repository) func(chi.Router) {
 				return
 			}
 
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 		})
 
 		r.Post("/{team-id}", func(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +56,7 @@ func NewMux(repo *Repository) func(chi.Router) {
 				return
 			}
 
-			http.Redirect(w, r, fmt.Sprintf("/seasons/team/%s", teamID), http.StatusSeeOther)
+			w.WriteHeader(http.StatusOK)
 		})
 	}
 }

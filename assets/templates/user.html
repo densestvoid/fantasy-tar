@@ -1,0 +1,46 @@
+{{template "base.html" .}}
+
+{{define "title"}}Home{{end}}
+
+{{define "content"}}
+    <h1 style="display: block; width: 100%; text-align: center;">User Settings</h1>
+
+    <form hx-patch="/user/email" hx-swap="none" hx-on::after-request="this.reset()">
+        <fieldset>
+            <legend>Update email</legend>
+
+            <label style="display: block; text-align: left;">Email</label>
+            <input style="display: block;" name="email" type="email">
+
+            <input style="display: block;"  type="submit">
+        </fieldset>
+    </form>
+
+    <form hx-patch="/user/password" hx-swap="none" hx-on::after-request="this.reset()">
+        <fieldset>
+            <legend>Update password</legend>
+
+            <label style="display: block; text-align: left;">Current password</label>
+            <input style="display: block;" name="current-password" type="password">
+
+            <label style="display: block; text-align: left;">New password</label>
+            <input style="display: block;" name="new-password" type="password">
+
+            <label style="display: block; text-align: left;">Confirm new password</label>
+            <input style="display: block;" name="confirm-password" type="password">
+
+            <input style="display: block;" type="submit">
+        </fieldset>
+    </form>
+
+    <form hx-patch="/player/name" hx-swap="none" hx-on::after-request="this.reset()">
+        <fieldset>
+            <legend>Update display name</legend>
+
+            <label style="display: block; text-align: left;">Name</label>
+            <input style="display: block;" name="name" type="text">
+
+            <input style="display: block;"  type="submit">
+        </fieldset>
+    </form>
+{{end}}

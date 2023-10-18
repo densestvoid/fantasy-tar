@@ -8,11 +8,11 @@
     <h1 style="display: block; width: 100%; text-align: center;">Season {{$season.Number}}</h1>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
         {{$legs := len $season.Legs}}
-        {{$preds := len $playerSeason.Predictions}}
-        {{if and (lt $preds $legs) (or (eq $preds 0) (index $playerSeason.Predictions (add $preds -1)).Revealed)}}
-            <a style="display: inline-block;" href="/seasons/leg/rank?id={{(index $season.Legs $preds).ID}}"><button>Predict</button></a>
-        {{else if and (gt $preds 0) (not (index $playerSeason.Predictions (add $preds -1)).Revealed)}}
-            <form style="display: inline-block;" method="post" action="/seasons/leg/reveal?id={{(index $season.Legs (add $preds -1)).ID}}"><input type="submit" value="Reveal"></form>
+        {{$playerLegs := len $playerSeason.PlayerLegs}}
+        {{if and (gt $playerLegs 0) (not (index $playerSeason.PlayerLegs (add $playerLegs -1)).Revealed) ((index $season.Legs (add $playerLegs -1)).Finalized)}}
+            <form style="display: inline-block;" method="post" action="/seasons/leg/reveal?id={{(index $season.Legs (add $playerLegs -1)).ID}}"><input type="submit" value="Reveal"></form>
+        {{else if and (lt $playerLegs $legs) (or (eq $playerLegs 0) (index $playerSeason.PlayerLegs (add $playerLegs -1)).Revealed)}}
+            <a style="display: inline-block;" href="/seasons/leg/rank?id={{(index $season.Legs $playerLegs).ID}}"><button>Predict</button></a>
         {{end}}
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
@@ -48,20 +48,16 @@
                     {{end}}
                 </tr>
             </thead>
-            {{range $season.Teams}}
+            {{range $team := $season.Teams}}
             <tr>
                 <td class="fixed-left">{{.String}}</td>
-                {{range $index, $place := .Places}}
-                    {{if ne .Place 0}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{.Place}}</td>
+                {{range $index, $leg := $season.Legs}}
+                    {{if lt $index (len $team.Places)}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{(index $team.Places $index).Place}}</td>
+                        <td style="text-align: center;">{{(index $team.Places $index).WeightedPlace}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;"></td>
-                    {{end}}
-
-                    {{if ne .WeightedPlace 0}}
-                        <td style="text-align: center;">{{.WeightedPlace}}</td>
-                    {{else}}
-                        <td style="text-align: center;"></td>
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                        <td style="text-align: center;">-</td>
                     {{end}}
                 {{end}}
                 <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .PlaceAverage}}</td>
@@ -104,17 +100,17 @@
             {{range $team := $playerSeason.Teams}}
             <tr>
                 <td class="fixed-left">{{.String}}</td>
-                {{range $index, $place := .Ranks}}
-                    {{if and (ne . 0) (lt $index (len $playerSeason.Predictions))}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{.}}</td>
+                {{range $index, $leg := $season.Legs}}
+                    {{if and (lt $index (len $team.Ranks)) (ne (index $team.Ranks $index) 0)}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{index $team.Ranks $index}}</td>
                     {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;"></td>
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
                     {{end}}
 
-                    {{if and (ne . 0) (lt $index (len $playerSeason.Predictions)) ((index $playerSeason.Predictions $index).Revealed)}}
+                    {{if and (lt $index (len $team.Scores)) (ne (index $team.Scores $index) 0)}}
                         <td style="text-align: center;">{{index $team.Scores $index}}</td>
                     {{else}}
-                        <td style="text-align: center;"></td>
+                        <td style="text-align: center;">-</td>
                     {{end}}
                 {{end}}
                 <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .RankAverage}}</td>
