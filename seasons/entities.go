@@ -79,3 +79,19 @@ func (p ListedPlacement) String() string {
 	}
 	return fmt.Sprintf("%d) %s", p.Place, p.Team)
 }
+
+type SeasonPlayer struct {
+	PlayerID   uuid.UUID
+	PlayerName string
+
+	Total int
+
+	Legs []SeasonPlayerLeg
+}
+
+type SeasonPlayerLeg struct {
+	LegID     uuid.UUID
+	LegNumber int
+
+	Score int
+}

@@ -1,0 +1,19 @@
+{{define "title"}}Leg{{end}}
+
+{{define "season-content"}}
+    <h2>Leg {{.Data.Data.Leg.Number}}</h2>
+
+    <div id="leg-placements">
+        <h2>Teams</h2>
+        
+        <div id="placement-create" hx-get="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/placement/create" hx-trigger="load, leg-update from:body">
+        </div>
+        
+        <div id="placement-list" hx-get="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/placement/list" hx-trigger="load, leg-update from:body">
+        </div>
+
+        {{if not .Data.Data.Leg.Finalized}}
+            <button hx-post="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/finalize">Finalize</button>
+        {{end}}
+    </div>
+{{end}}

@@ -4,17 +4,19 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	_ "github.com/lib/pq"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
 	"github.com/densestvoid/the-amazing-race-score-tracker/images"
 	"github.com/densestvoid/the-amazing-race-score-tracker/seasons"
+	seasonsrest "github.com/densestvoid/the-amazing-race-score-tracker/seasons/rest"
 	"github.com/densestvoid/the-amazing-race-score-tracker/users"
+	usersrest "github.com/densestvoid/the-amazing-race-score-tracker/users/rest"
 )
 
 // var homeTemplate = tar.InitTemplate("base.html", "home.html")
@@ -92,7 +94,8 @@ func main() {
 	imageRepo := images.NewRepository(config.ImageDirectory, db)
 
 	mux := chi.NewMux()
-	authMiddleware := users.NewAuthorizerMiddleware(userRepo)
+
+	authorizer := usersrest.NewAuthorizer(userRepo)
 
 	// No home screen yet, route to seasons list
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -100,50 +103,28 @@ func main() {
 	})
 
 	// Handlers for /assets
-	mux.Handle("/assets/*", http.FileServer(http.FS(tar.AssetFiles)))
+	mux.Handle("/assets/*", middleware.SetHeader("Cache-Control", "max-age=86400")(
+		http.FileServer(http.FS(tar.AssetFiles)),
+	))
 
 	// Handler for `/auth``
-	mux.Route("/auth", users.NewAuthMux(userRepo))
+	mux.Route("/auth", usersrest.NewAuthMux(userRepo, authorizer))
 
 	// Handlers for `/users`
-	mux.Route("/user", users.NewUserMux(userRepo, authMiddleware))
+	mux.Route("/user", usersrest.NewUserMux(userRepo, authorizer))
 
 	// Handlers for `/players`
-	mux.Route("/player", users.NewPlayerMux(userRepo, authMiddleware))
+	mux.Route("/player", usersrest.NewPlayerMux(userRepo, authorizer))
 
 	// Handlers for `/seasons`
-	mux.Route("/seasons", seasons.NewMux(seasonRepo, authMiddleware))
+	mux.Route("/seasons", seasonsrest.NewMux(seasonRepo, userRepo, authorizer))
 
 	// Handlers for `/team-images`
 	mux.Route("/team-images", images.NewMux(imageRepo))
 
-	loggedMux := &LoggingHandler{
-		Handler: mux,
-		logger:  *log.New(os.Stdout, "", log.Llongfile),
-	}
+	loggedMux := middleware.Logger(mux)
 
 	if err := http.ListenAndServe(":80", loggedMux); err != nil {
 		panic(err)
 	}
-}
-
-type LoggingHandler struct {
-	http.Handler
-	logger log.Logger
-}
-
-type LoggingResponseWriter struct {
-	http.ResponseWriter
-	StatusCode int
-}
-
-func (w *LoggingResponseWriter) WriteHeader(statusCode int) {
-	w.StatusCode = statusCode
-	w.ResponseWriter.WriteHeader(statusCode)
-}
-
-func (h *LoggingHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	loggingResponseWriter := &LoggingResponseWriter{ResponseWriter: w}
-	h.Handler.ServeHTTP(loggingResponseWriter, r)
-	h.logger.Printf("%s -> (%d) %s %s", r.RemoteAddr, loggingResponseWriter.StatusCode, r.Method, r.RequestURI)
 }

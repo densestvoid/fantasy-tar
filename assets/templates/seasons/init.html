@@ -1,10 +1,7 @@
-{{template "base.html" .}}
-
 {{define "title"}}Season Init{{end}}
 
-{{define "content"}}
+{{define "season-content"}}
     {{$season := .Data.Season}}
-    <h1 style="text-align: center;">Season {{.Data.Season.Number}}</h1>
     <div id="body" style="display: grid; min-height: 100vh; align-content: center; justify-content: center;">
         <div style="margin: auto; text-align: center;">
             <h2>Play or view results?</h2>

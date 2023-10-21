@@ -24,12 +24,11 @@ func NewMux(repo *Repository) func(chi.Router) {
 				return
 			}
 
+			w.Header().Add("Cache-Control", "max-age=360")
 			if err := jpeg.Encode(w, img, nil); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
-
-			w.WriteHeader(http.StatusOK)
 		})
 
 		r.Post("/{team-id}", func(w http.ResponseWriter, r *http.Request) {

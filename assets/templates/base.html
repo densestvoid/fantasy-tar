@@ -6,26 +6,11 @@
     {{block "scripts" .}}{{end}}
 
     <head>
-        <title>{{block "title" .}}Base{{end}}</title>
+        <title>{{template "title" .}}</title>
     </head>
 
-    <body id="body">
-        <nav style="display: flex; text-align: left;">
-            <div style="width: 25%;">
-                <a href="/seasons"><button>Seasons</button></a>
-            </div>
-            <div style="width: 75%; text-align: right;">
-                <a href="/user"><button>{{.Session.Player.Name}}</button></a>
-                <form style="display: inline;" method="post" action="/auth/logout">
-                    <input type="submit" value="Logout">
-                </form>
-                <form style="display: inline;" method="post" action="/auth/admin">
-                    <input type="submit" value="Admin">
-                </form>
-            </div>
-        </nav>
-        
-        {{block "content" .}}{{end}}
+    <body id="body">        
+        {{template "base-content" .}}
     </body>
 
     <style>

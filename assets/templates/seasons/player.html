@@ -1,0 +1,21 @@
+{{define "title"}}Season{{end}}
+
+{{define "season-content"}}
+    {{$season := .Data.Season}}
+    {{$playerSeason := .Data.Data.PlayerSeason}}
+    <h2 style="display: block; width: 100%; text-align: center;">My Results</h2>
+    <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
+        {{$legs := len $season.Legs}}
+        {{$playerLegs := len $playerSeason.PlayerLegs}}
+        {{if and (gt $playerLegs 0) (not (index $playerSeason.PlayerLegs (add $playerLegs -1)).Revealed) ((index $season.Legs (add $playerLegs -1)).Finalized)}}
+            <form style="display: inline-block;" method="post" action="/seasons/{{$season.ID}}/legs/{{(index $season.Legs (add $playerLegs -1)).ID}}/reveal"><input type="submit" value="Reveal"></form>
+        {{else if and (lt $playerLegs $legs) (or (eq $playerLegs 0) (index $playerSeason.PlayerLegs (add $playerLegs -1)).Revealed)}}
+            <a style="display: inline-block;" href="/seasons/{{$season.ID}}/legs/{{(index $season.Legs $playerLegs).ID}}/rank"><button>Predict</button></a>
+        {{end}}
+        <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
+        <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
+    </div>
+
+    {{template "placement-table" $season}}
+    {{template "rank-table" .Data}}
+{{end}}

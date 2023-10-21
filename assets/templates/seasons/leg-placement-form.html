@@ -1,5 +1,4 @@
-<form hx-post="/seasons/leg/placement/create" hx-swap="none" hx-on::after-request="this.reset()">
-    <input name="leg-id" type="hidden" value="{{.Leg.ID}}">
+<form hx-post="/seasons/{{.Leg.SeasonID}}/legs/{{.Leg.ID}}/placement/create" hx-swap="none" hx-on::after-request="this.reset()">
     <fieldset>
         <label style="display: block; text-align: left;">Team</label>
         <select name="team-id">

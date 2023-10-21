@@ -1,8 +1,6 @@
-{{template "base.html" .}}
-
 {{define "title"}}Seasons{{end}}
 
-{{define "content"}}
+{{define "authed-content"}}
     <div>
         <form hx-post="/seasons/create" hx-swap="none" hx-on::after-request="this.reset()">
             <fieldset>

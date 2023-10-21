@@ -1,66 +1,29 @@
-<!DOCTYPE html>
-<html style="min-height: 100vh;">
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-    
-    <script src="/assets/js/htmx.min.js"></script>
+{{template "unauthed-base.html" .}}
 
-    <head>
-        <title>Signup</title>
-    </head>
+{{define "title"}}Signup{{end}}
 
-    <body id="body" style="display: grid; min-height: 100vh; align-content: center; justify-content: center;">
-        <div style="text-align: center;">
-            <img src="/assets/images/title.png" width="25%">
+{{define "unauthed-content"}}
+    <form style="padding-bottom: 20px;"  method="post" action="/auth/signup">
+        <div style="display: block;text-align: center;">
+            <h1 style="text-align: center;">Signup</h1>
+            <div>
+                <label for="signup-name" style="display: block; text-align: left;">Name:</label>
+                <input id="signup-name" name="name" type="text" style="display: block;">
+            </div>
+            <div>
+                <label for="signup-email" style="display: block; text-align: left;">Email:</label>
+                <input id="signup-email" name="email" type="email" style="display: block;">
+            </div>
+            <div>
+                <label for="signup-password" style="display: block; text-align: left;">Password:</label>
+                <input id="signup-password" name="password" type="password" style="display: block;">
+            </div>
+            <div>
+                <label for="signup-password-confirmation" style="display: block; text-align: left;">Confirm password:</label>
+                <input id="signup-password-confirmation" name="password-confirmation" type="password" style="display: block;">
+            </div>
+            <input type="submit" value="Submit">
         </div>
-        <div style="margin: auto; text-align: center;">
-            <form style="padding-bottom: 20px;"  method="post" action="/auth/signup">
-                <div style="display: block;text-align: center;">
-                    <h1 style="text-align: center;">Signup</h1>
-                    <div>
-                        <label for="signup-name" style="display: block; text-align: left;">Name:</label>
-                        <input id="signup-name" name="name" type="text" style="display: block;">
-                    </div>
-                    <div>
-                        <label for="signup-email" style="display: block; text-align: left;">Email:</label>
-                        <input id="signup-email" name="email" type="email" style="display: block;">
-                    </div>
-                    <div>
-                        <label for="signup-password" style="display: block; text-align: left;">Password:</label>
-                        <input id="signup-password" name="password" type="password" style="display: block;">
-                    </div>
-                    <div>
-                        <label for="signup-password-confirmation" style="display: block; text-align: left;">Confirm password:</label>
-                        <input id="signup-password-confirmation" name="password-confirmation" type="password" style="display: block;">
-                    </div>
-                    <input type="submit" value="Submit">
-                </div>
-            </form>
-            <a href="/auth/login"><button>Login</button></a>
-        </div>
-    </body>
-</html>
-
-<style>
-    html {
-        margin: 0%;
-        height: 100%;
-        width: 100%;
-        
-        background-image: url("/assets/images/map.png");
-        background-repeat: no-repeat;
-        background-position: center center;
-        background-size: cover;
-
-        background-color: lightgray;
-    }
-
-    button, input[type=button], input[type=submit] {
-        background-color: red;
-        border-left: 10px solid yellow;
-        border-top: 0px solid yellow;
-        border-right: 10px solid yellow;
-        border-bottom: 0px solid yellow;
-
-        color: white;
-    }
-</style>
+    </form>
+    <a href="/auth/login"><button>Login</button></a>
+{{end}}

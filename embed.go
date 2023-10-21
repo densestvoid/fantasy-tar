@@ -12,11 +12,11 @@ import (
 //go:embed assets/js/*.js assets/images/*
 var AssetFiles embed.FS
 
-//go:embed assets/templates/*.html
+//go:embed assets/templates
 var templateFiles embed.FS
 
 func InitTemplate(names ...string) *template.Template {
-	name := names[0]
+	name := path.Base(names[0])
 
 	for i, name := range names {
 		names[i] = path.Join("assets/templates", name)

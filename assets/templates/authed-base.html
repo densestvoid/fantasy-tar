@@ -1,0 +1,19 @@
+{{define "base-content"}}
+    <nav style="display: flex; text-align: left;">
+        <div style="width: 25%;">
+            <a href="/seasons"><button>Seasons</button></a>
+            <form style="display: inline;" method="post" action="/auth/admin">
+                <input type="submit" value="Admin">
+            </form>
+            {{block "nav" .}}{{end}}
+        </div>
+        <div style="width: 75%; text-align: right;">
+            <a href="/user"><button>{{.Session.Player.Name}}</button></a>
+            <form style="display: inline;" method="post" action="/auth/logout">
+                <input type="submit" value="Logout">
+            </form>
+        </div>
+    </nav>
+
+    {{template "authed-content" .}}
+{{end}}

@@ -2,7 +2,7 @@
 
 {{define "title"}}Home{{end}}
 
-{{define "content"}}
+{{define "authed-content"}}
     <h1 style="display: block; width: 100%; text-align: center;">User Settings</h1>
 
     <form hx-patch="/user/email" hx-swap="none" hx-on::after-request="this.reset()">

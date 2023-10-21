@@ -7,31 +7,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const HashingCost = 10
-
-type User struct {
-	ID             uuid.UUID
-	Email          string
-	HashedPassword string
-}
-
-type Player struct {
-	ID     uuid.UUID
-	UserID uuid.UUID
-	Name   string
-}
-
-type Session struct {
-	ID           uuid.UUID
-	User         User
-	Player       Player
-	AdminEnabled bool
-}
-
-func (p Player) String() string {
-	return p.Name
-}
-
 type Repository struct {
 	db *sql.DB
 }

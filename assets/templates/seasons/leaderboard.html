@@ -1,28 +1,26 @@
-{{template "base.html" .}}
-
 {{define "title"}}Leaderboard{{end}}
 
-{{define "content"}}
+{{define "season-content"}}
     {{$session := .Session}}
     {{$season := .Data.Season}}
-    {{$nextPlayerLeg := .Data.NextPlayerLeg}}
-    {{$players := .Data.Players}}
-    <div style="display: flex; justify-content: center;">
-        <h1>Season {{$season.Number}}</h1>
-    </div>
+    {{$nextPlayerLeg := .Data.Data.NextPlayerLeg}}
+    {{$players := .Data.Data.Players}}
+    <h2 style="display: block; width: 100%; text-align: center;">Leaderboard</h2>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
-        {{if not .Data.ViewOnly}}
+        {{if not .Data.Data.ViewOnly}}
             <a href="/seasons/{{$season.ID}}/player/{{$session.Player.ID}}"><button>Me</button></a>
         {{end}}
         {{if and (ne $nextPlayerLeg nil) ($nextPlayerLeg.Finalized)}}
-            <form style="display: inline-block;" method="post" action="/seasons/leg/reveal?id={{$nextPlayerLeg.ID}}"><input type="submit" value="Reveal"></form>
+            <form style="display: inline-block;" method="post" action="/seasons/{{$season.ID}}/legs/{{$nextPlayerLeg.ID}}/reveal"><input type="submit" value="Reveal"></form>
         {{end}}
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
 
-    <h2 style="font-size: larger; text-align: center;">Leaderboard</h2>
+    {{template "placement-table" $season}}
+
+    <h2 style="font-size: larger; text-align: center; padding-bottom: 0px;">Players</h2>
     <div id="season-outcome" style="overflow-x: auto;">
-        <table style="width: 100%; padding: 25px 10px 25px 10px; border-spacing: 0;">
+        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
             <thead>
                 <tr>
                     <th class="fixed-left" rowspan="2" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
