@@ -10,7 +10,7 @@
         {{if and (gt $playerLegs 0) (not (index $playerSeason.PlayerLegs (add $playerLegs -1)).Revealed) ((index $season.Legs (add $playerLegs -1)).Finalized)}}
             <form style="display: inline-block;" method="post" action="/seasons/{{$season.ID}}/legs/{{(index $season.Legs (add $playerLegs -1)).ID}}/reveal"><input type="submit" value="Reveal"></form>
         {{else if and (lt $playerLegs $legs) (or (eq $playerLegs 0) (index $playerSeason.PlayerLegs (add $playerLegs -1)).Revealed)}}
-            <a style="display: inline-block;" href="/seasons/{{$season.ID}}/legs/{{(index $season.Legs $playerLegs).ID}}/rank"><button>Predict</button></a>
+            <a style="display: inline-block;" href="/seasons/{{$season.ID}}/legs/{{(index $season.Legs $playerLegs).ID}}/ranks"><button>Predict</button></a>
         {{end}}
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>

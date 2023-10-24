@@ -1,4 +1,3 @@
 cmd/server/psql
 
-*.env
 *.tar.gz

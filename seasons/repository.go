@@ -27,98 +27,82 @@ func (r *Repository) Create(ctx context.Context, season Season) (uuid.UUID, erro
 	return id, row.Scan(&id)
 }
 
-func (r *Repository) GetWithPlayerPerspective(ctx context.Context, id, perspectivePlayerID uuid.UUID) (Season, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT id, number FROM seasons WHERE id = $1 LIMIT 1", id)
+func (r *Repository) GetWithPlayerPerspective(ctx context.Context, seasonID, perspectivePlayerID uuid.UUID) (PerspectiveSeason, error) {
+	row := r.db.QueryRowContext(ctx, `
+		SELECT id, number, view_only
+		FROM seasons
+			INNER JOIN player_seasons ON player_seasons.season_id = seasons.id
+		WHERE seasons.id = $1 AND player_seasons.player_id = $2
+		LIMIT 1
+	`, seasonID, perspectivePlayerID)
 	if err := row.Err(); err != nil {
-		return Season{}, err
+		return PerspectiveSeason{}, err
 	}
 
-	var season Season
-	if err := row.Scan(&season.ID, &season.Number); err != nil {
-		return Season{}, err
+	var season PerspectiveSeason
+	if err := row.Scan(&season.ID, &season.Number, &season.ViewOnly); err != nil {
+		return PerspectiveSeason{}, err
 	}
 
-	legRows, err := r.db.QueryContext(ctx, "SELECT legs.id, legs.number, legs.locale, legs.finalized FROM legs WHERE season_id = $1 ORDER BY number", id)
+	teams, err := r.GetSeasonTeams(ctx, seasonID, perspectivePlayerID)
 	if err != nil {
-		return Season{}, err
+		return PerspectiveSeason{}, err
+	}
+	season.Teams = teams
+
+	legRows, err := r.db.QueryContext(ctx, `
+		SELECT legs.id, legs.number, legs.locale, legs.finalized, COALESCE(player_legs.revealed, false), COALESCE(player_legs.finalized, false) AS rankings_finalized
+		FROM legs
+			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
+		WHERE season_id = $1
+		ORDER BY number
+	`, seasonID, perspectivePlayerID)
+	if err != nil {
+		return PerspectiveSeason{}, err
 	}
 	defer legRows.Close()
 
 	for legRows.Next() {
-		var leg Leg
-		if err := legRows.Scan(&leg.ID, &leg.Number, &leg.Locale, &leg.Finalized); err != nil {
-			return Season{}, err
+		leg := PerspectiveLeg{
+			Placements: map[uuid.UUID]TablePlacement{},
+			Rankings:   map[uuid.UUID]Rank{},
 		}
-		season.Legs = append(season.Legs, leg)
-	}
-
-	teamRows, err := r.db.QueryContext(ctx, `
-		SELECT teams.id, partner_a, partner_b, COALESCE(AVG(CASE WHEN leg_teams.revealed THEN placements.place ELSE NULL END), 0) AS place_avg, COALESCE(SUM(CASE WHEN leg_teams.revealed THEN leg_teams.count-place+1 ELSE NULL END), 0) AS score_total
-		FROM teams
-			LEFT JOIN placements ON placements.team_id = teams.id
-			LEFT JOIN (
-				SELECT legs.id AS id, COUNT(placements.id) AS count, legs.revealed
-				FROM (
-					SELECT legs.*, player_legs.revealed AS revealed
-					FROM legs
-						INNER JOIN seasons ON seasons.id = legs.season_id
-						INNER JOIN player_seasons ON player_seasons.season_id = seasons.id
-						INNER JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = player_seasons.player_id
-					WHERE seasons.id = $1 AND player_seasons.player_id = $2
-				) AS legs
-					INNER JOIN placements ON placements.leg_id = legs.id
-				GROUP BY legs.id, legs.revealed
-			) AS leg_teams ON leg_teams.id = placements.leg_id
-		WHERE season_id = $1
-		GROUP BY teams.id
-		ORDER BY BOOL_OR(placements.winner) DESC, score_total DESC, place_avg ASC
-		`, id, perspectivePlayerID)
-	if err != nil {
-		return Season{}, err
-	}
-	defer teamRows.Close()
-
-	for teamRows.Next() {
-		var team TableTeam
-		if err := teamRows.Scan(&team.ID, &team.PartnerA, &team.PartnerB, &team.PlaceAverage, &team.ScoreTotal); err != nil {
-			return Season{}, err
+		if err := legRows.Scan(&leg.ID, &leg.Number, &leg.Locale, &leg.Finalized, &leg.Revealed, &leg.RankingsFinalized); err != nil {
+			return PerspectiveSeason{}, err
 		}
 
-		placeRows, err := r.db.QueryContext(ctx, `
-			SELECT placements.id, place, (leg_teams.count-place+1) AS weighted_place, eliminated
-			FROM placements
-				INNER JOIN (
-					SELECT legs.*, player_legs.revealed AS revealed
-					FROM legs
-						INNER JOIN seasons ON seasons.id = legs.season_id
-						INNER JOIN player_seasons ON player_seasons.season_id = seasons.id
-						INNER JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = player_seasons.player_id
-					WHERE seasons.id = $3 AND player_seasons.player_id = $2
-				) AS legs ON legs.id = placements.leg_id
-				INNER JOIN (
+		rows, err := r.db.QueryContext(ctx, `
+			SELECT teams.id, placements.id, placements.place, (leg_teams.count-place+1) AS weighted_place, placements.winner, placements.eliminated, rankings.id, rankings.rank
+			FROM teams
+				LEFT JOIN rankings ON rankings.team_id = teams.id
+				LEFT JOIN player_legs ON player_legs.id = rankings.player_leg_id AND player_legs.leg_id = $1 AND player_legs.player_id = $2
+				LEFT JOIN placements ON placements.team_id = teams.id
+				LEFT JOIN (
 					SELECT legs.id AS id, COUNT(placements.id) AS count, legs.number AS number
 					FROM legs
 						INNER JOIN placements ON placements.leg_id = legs.id
 					GROUP BY legs.id
 				) AS leg_teams ON leg_teams.id = placements.leg_id
-			WHERE team_id = $1 AND legs.revealed
-			ORDER BY leg_teams.number
-		`, team.ID, perspectivePlayerID, id)
+			WHERE placements.leg_id = $1
+		`, leg.ID, perspectivePlayerID)
 		if err != nil {
-			return Season{}, err
+			return PerspectiveSeason{}, err
 		}
-		defer placeRows.Close()
+		defer rows.Close()
 
-		for placeRows.Next() {
+		for rows.Next() {
+			var teamID uuid.UUID
 			var placement TablePlacement
-			if err := placeRows.Scan(&placement.ID, &placement.Place, &placement.WeightedPlace, &placement.Eliminated); err != nil {
-				return Season{}, err
+			var rank Rank
+			if err := rows.Scan(&teamID, &placement.ID, &placement.Place, &placement.WeightedPlace, &placement.Winner, &placement.Eliminated, &rank.ID, &rank.Rank); err != nil {
+				return PerspectiveSeason{}, err
 			}
 
-			team.Places = append(team.Places, placement)
+			leg.Placements[teamID] = placement
+			leg.Rankings[teamID] = rank
 		}
 
-		season.Teams = append(season.Teams, team)
+		season.Legs = append(season.Legs, leg)
 	}
 
 	return season, nil
@@ -168,8 +152,50 @@ func (r *Repository) GetTeam(ctx context.Context, id uuid.UUID) (Team, error) {
 	return team, row.Scan(&team.ID, &team.SeasonID, &team.PartnerA, &team.PartnerB)
 }
 
-func (r *Repository) ListTeams(ctx context.Context, season Season) ([]Team, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT id, partner_a, partner_b FROM teams WHERE season_id = $1", season.ID)
+func (r *Repository) GetSeasonTeams(ctx context.Context, seasonID, perspectivePlayerID uuid.UUID) ([]TableTeam, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT
+			teams.id,
+			teams.season_id,
+			teams.partner_a,
+			teams.partner_b,
+			COALESCE(AVG(placements.place), 0) AS place_avg,
+			COALESCE(SUM(legs.count-place+1), 0) AS score_total
+		FROM teams
+			INNER JOIN placements ON placements.team_id = teams.id
+			INNER JOIN (
+				SELECT legs.*, COUNT(placements.id) AS count
+				FROM legs
+					INNER JOIN placements ON placements.leg_id = legs.id
+					INNER JOIN seasons ON seasons.id = legs.season_id
+					INNER JOIN player_seasons ON player_seasons.season_id = seasons.id
+					INNER JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = player_seasons.player_id
+				WHERE seasons.id = $1 AND player_seasons.player_id = $2 AND player_legs.revealed
+				GROUP BY legs.id
+			) AS legs ON legs.id = placements.leg_id
+		WHERE teams.season_id = $1
+		GROUP BY teams.id
+		ORDER BY BOOL_OR(placements.winner) DESC, score_total DESC, place_avg ASC
+	`, seasonID, perspectivePlayerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var teams []TableTeam
+	for rows.Next() {
+		var team TableTeam
+		if err := rows.Scan(&team.ID, &team.SeasonID, &team.PartnerA, &team.PartnerB, &team.PlaceAverage, &team.ScoreTotal); err != nil {
+			return nil, err
+		}
+		teams = append(teams, team)
+	}
+
+	return teams, nil
+}
+
+func (r *Repository) ListTeams(ctx context.Context, seasonID uuid.UUID) ([]Team, error) {
+	rows, err := r.db.QueryContext(ctx, "SELECT id, partner_a, partner_b FROM teams WHERE season_id = $1", seasonID)
 	if err != nil {
 		return nil, err
 	}
@@ -192,11 +218,11 @@ func (r *Repository) UpdateTeam(ctx context.Context, team Team) error {
 	return err
 }
 
-func (r *Repository) CreateLeg(ctx context.Context, season Season, leg Leg) (uuid.UUID, error) {
+func (r *Repository) CreateLeg(ctx context.Context, seasonID uuid.UUID, leg Leg) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
 		"INSERT INTO legs (id, season_id, number, locale, finalized) SELECT uuid_generate_v4(), $1, COUNT(legs)+1, $2, false FROM legs WHERE season_id = $1 RETURNING id",
-		season.ID,
+		seasonID,
 		leg.Locale,
 	)
 	if err := row.Err(); err != nil {
@@ -427,12 +453,13 @@ type Rank struct {
 }
 
 type PlayerLeg struct {
-	ID        uuid.UUID
-	PlayerID  uuid.UUID
-	LegID     uuid.UUID
-	Finalized bool
-	Revealed  bool
-	Ranks     []Rank
+	ID         uuid.UUID
+	PlayerID   uuid.UUID
+	PlayerName string
+	LegID      uuid.UUID
+	Finalized  bool
+	Revealed   bool
+	Ranks      []Rank
 }
 
 type PlayerSeason struct {
@@ -885,4 +912,101 @@ func (r *Repository) CreatePlayerSeason(ctx context.Context, seasonID, playerID 
 func (r *Repository) FinalizeLeg(ctx context.Context, legID uuid.UUID) error {
 	_, err := r.db.ExecContext(ctx, "UPDATE legs SET finalized = true WHERE id = $1", legID)
 	return err
+}
+
+func (r *Repository) GetTeamsForLeg(ctx context.Context, seasonID, legID uuid.UUID) ([]Team, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT teams.id, teams.partner_a, teams.partner_b
+		FROM teams
+		WHERE teams.season_id = $1 AND id NOT IN (
+			SELECT team_id
+			FROM placements
+				INNER JOIN legs ON legs.id = placements.leg_id
+			WHERE placements.eliminated AND legs.number < (
+				SELECT number
+				FROM legs
+				WHERE id = $2
+				LIMIT 1
+			) 
+		)
+	`, seasonID, legID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var teams []Team
+	for rows.Next() {
+		var team Team
+		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB); err != nil {
+			return nil, err
+		}
+		teams = append(teams, team)
+	}
+
+	return teams, nil
+}
+
+type PlayerLegRanks struct {
+	users.Player
+	Ranks map[uuid.UUID]Rank
+}
+
+func (r *Repository) GetTeamRankingsByLegPerPLayer(ctx context.Context, seasonID, legID uuid.UUID) ([]PlayerLegRanks, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT players.id, players.name
+		FROM players
+			INNER JOIN player_legs ON player_legs.player_id = players.id
+		WHERE player_legs.leg_id = $1
+	`, legID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var players []PlayerLegRanks
+	for rows.Next() {
+		player := PlayerLegRanks{Ranks: make(map[uuid.UUID]Rank)}
+		if err := rows.Scan(&player.ID, &player.Name); err != nil {
+			return nil, err
+		}
+
+		rankRows, err := r.db.QueryContext(ctx, `
+			SELECT rankings.id, rankings.team_id, rankings.rank
+			FROM rankings
+				INNER JOIN player_legs ON player_legs.id = rankings.player_leg_id
+				INNER JOIN teams ON teams.id = rankings.team_id
+			WHERE player_legs.leg_id = $1 AND player_legs.player_id = $2
+		`, legID, player.ID)
+		if err != nil {
+			return nil, err
+		}
+		defer rankRows.Close()
+
+		for rankRows.Next() {
+			var rank Rank
+			if err := rankRows.Scan(&rank.ID, &rank.TeamID, &rank.Rank); err != nil {
+				return nil, err
+			}
+			player.Ranks[rank.TeamID] = rank
+		}
+
+		players = append(players, player)
+	}
+
+	return players, nil
+}
+
+func (r *Repository) GetLegFinalized(ctx context.Context, seasonID, legID, playerID uuid.UUID) (bool, error) {
+	row := r.db.QueryRowContext(ctx, "SELECT player_legs.finalized FROM player_legs INNER JOIN legs ON legs.id = player_legs.leg_id WHERE legs.season_id = $1 AND legs.id = $2 AND player_legs.player_id = $3", seasonID, legID, playerID)
+	if err := row.Err(); err != nil {
+		return false, err
+	}
+
+	var revealed bool
+	if errors.Is(row.Scan(&revealed), sql.ErrNoRows) {
+		return false, nil
+	}
+
+	return revealed, nil
 }

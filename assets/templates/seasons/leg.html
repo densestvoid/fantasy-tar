@@ -6,10 +6,10 @@
     <div id="leg-placements">
         <h2>Teams</h2>
         
-        <div id="placement-create" hx-get="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/placement/create" hx-trigger="load, leg-update from:body">
+        <div id="placement-create" hx-get="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/placements/create" hx-trigger="load, leg-update from:body">
         </div>
         
-        <div id="placement-list" hx-get="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/placement/list" hx-trigger="load, leg-update from:body">
+        <div id="placement-list" hx-get="/seasons/{{.Data.Season.ID}}/legs/{{.Data.Data.Leg.ID}}/placements/list" hx-trigger="load, leg-update from:body">
         </div>
 
         {{if not .Data.Data.Leg.Finalized}}

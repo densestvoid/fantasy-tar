@@ -117,7 +117,7 @@ func main() {
 	mux.Route("/player", usersrest.NewPlayerMux(userRepo, authorizer))
 
 	// Handlers for `/seasons`
-	mux.Route("/seasons", seasonsrest.NewMux(seasonRepo, userRepo, authorizer))
+	mux.Route("/seasons", seasonsrest.NewSeasonMux(seasonRepo, userRepo, authorizer))
 
 	// Handlers for `/team-images`
 	mux.Route("/team-images", images.NewMux(imageRepo))

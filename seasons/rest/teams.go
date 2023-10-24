@@ -11,6 +11,11 @@ import (
 	"github.com/google/uuid"
 )
 
+var (
+	teamTemplate  = InitTemplate("seasons/team.html")
+	teamsTemplate = InitTemplate("seasons/teams.html")
+)
+
 type TeamWrapper struct {
 	repo     *seasons.Repository
 	seasoner *Seasoner
@@ -23,10 +28,10 @@ func NewTeamWrapper(repo *seasons.Repository, seasoner *Seasoner) *TeamWrapper {
 	}
 }
 
-type WrappedTeam func(session users.Session, season seasons.Season, team seasons.Team) http.HandlerFunc
+type WrappedTeam func(session users.Session, season seasons.PerspectiveSeason, team seasons.Team) http.HandlerFunc
 
 func (s *TeamWrapper) WrapTeam(f WrappedTeam) http.HandlerFunc {
-	return s.seasoner.Season(func(session users.Session, season seasons.Season) http.HandlerFunc {
+	return s.seasoner.Season(func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			teamID, err := uuid.Parse(chi.URLParam(r, "team-id"))
 			if err != nil {
@@ -46,7 +51,7 @@ func (s *TeamWrapper) WrapTeam(f WrappedTeam) http.HandlerFunc {
 }
 
 func PostTeamsCreate(repo *seasons.Repository) Seasoned {
-	return func(session users.Session, season seasons.Season) http.HandlerFunc {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			partnerA := r.PostFormValue("partnerA")
 			partnerB := r.PostFormValue("partnerB")
@@ -66,9 +71,9 @@ func PostTeamsCreate(repo *seasons.Repository) Seasoned {
 }
 
 func GetTeamsList(repo *seasons.Repository) Seasoned {
-	return func(session users.Session, season seasons.Season) http.HandlerFunc {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			teams, err := repo.ListTeams(r.Context(), season)
+			teams, err := repo.ListTeams(r.Context(), season.ID)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -78,6 +83,58 @@ func GetTeamsList(repo *seasons.Repository) Seasoned {
 				Endpoint: fmt.Sprintf("/seasons/%s/teams", season.ID),
 				Items:    teams,
 			})
+		}
+	}
+}
+
+func GetSeasonTeamEndpoint(repo *seasons.Repository) WrappedTeam {
+	return func(session users.Session, season seasons.PerspectiveSeason, team seasons.Team) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if err := teamTemplate.Execute(w, session, season, struct {
+				Team seasons.Team
+			}{
+				Team: team,
+			}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
+	}
+}
+
+func GetSeasonTeamsEndpoint(repo *seasons.Repository) Seasoned {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			viewOnly, err := repo.SeasonViewOnly(r.Context(), season.ID, session.Player.ID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			teamsRankings, err := repo.GetSeasonTeamRankings(r.Context(), season.ID, session.Player.ID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			playerRankings, err := repo.GetSeasonTeamRankingsByPlayer(r.Context(), season.ID, session.Player.ID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			if err := teamsTemplate.Execute(w, session, season, struct {
+				ViewOnly bool
+				Teams    []seasons.TeamRankings
+				Players  []seasons.PlayerTeamRankings
+			}{
+				ViewOnly: viewOnly,
+				Teams:    teamsRankings,
+				Players:  playerRankings,
+			}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 		}
 	}
 }

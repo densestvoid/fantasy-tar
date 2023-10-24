@@ -39,54 +39,6 @@
 
         <hr>
 
-        {{$season := .}}
-        <h2 style="font-size: larger; text-align: center;">Outcome</h2>
-        <div id="season-outcome" style="overflow-x: auto;">
-            <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
-                <thead>
-                    <tr>
-                        <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
-                        {{range $season.Legs}}
-                            <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
-                        {{end}}
-                        <th rowspan="3" style="border-left: 1px solid black; border-bottom: 1px solid black;">
-                            <div>Place</div>
-                            <div>Average</div>
-                        </th>
-                        <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">
-                            <div>Score</div>
-                            <div>Total</div>
-                        </th>
-                    </tr>
-                    <tr>
-                        {{range $season.Legs}}
-                            <th colspan="2" style="border-left: 1px solid black;">{{.Locale}}</th>
-                        {{end}}
-                    </tr>
-                    <tr>
-                        {{range $season.Legs}}
-                            <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">Place</th>
-                            <th style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Score</th>
-                        {{end}}
-                    </tr>
-                </thead>
-                {{range $team := $season.Teams}}
-                <tr>
-                    <td class="fixed-left" >{{.String}}</td>
-                    {{range $index, $leg := $season.Legs}}
-                        {{if lt $index (len $team.Places)}}
-                            <td style="text-align: center; border-left: 1px solid black;">{{(index $team.Places $index).Place}}</td>
-                            <td style="text-align: center;">{{(index $team.Places $index).WeightedPlace}}</td>
-                        {{else}}
-                            <td style="text-align: center; border-left: 1px solid black;">-</td>
-                            <td style="text-align: center;">-</td>
-                        {{end}}
-                    {{end}}
-                    <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .PlaceAverage}}</td>
-                    <td style="text-align: center;">{{.ScoreTotal}}</td>
-                </tr>
-                {{end}}
-            </table>
-        </div>
+        {{template "placement-table" .}}
     {{end}}
 {{end}}

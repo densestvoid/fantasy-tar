@@ -8,7 +8,15 @@
                     <tr>
                         <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
                         {{range .Legs}}
-                            <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
+                            <th colspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">
+                                {{if .RankingsFinalized}}
+                                    <a href="/seasons/{{$season.ID}}/legs/{{.ID}}/teams">
+                                        Leg {{.Number}}:
+                                    </a>
+                                {{else}}
+                                    Leg {{.Number}}:
+                                {{end}}
+                            </th>
                         {{end}}
                         <th rowspan="3" style="border-left: 1px solid black; border-bottom: 1px solid black;">
                             <div>Place</div>
@@ -35,9 +43,10 @@
                 <tr>
                     <td class="fixed-left">{{.String}}</td>
                     {{range $index, $leg := $season.Legs}}
-                        {{if lt $index (len $team.Places)}}
-                            <td style="text-align: center; border-left: 1px solid black;">{{(index $team.Places $index).Place}}</td>
-                            <td style="text-align: center;">{{(index $team.Places $index).WeightedPlace}}</td>
+                        {{$placement := (index $leg.Placements $team.ID)}}
+                        {{if and ($leg.Revealed) (ne $placement.Place 0)}}
+                            <td style="text-align: center; border-left: 1px solid black;">{{$placement.Place}}</td>
+                            <td style="text-align: center;">{{$placement.WeightedPlace}}</td>
                         {{else}}
                             <td style="text-align: center; border-left: 1px solid black;">-</td>
                             <td style="text-align: center;">-</td>

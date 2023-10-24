@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -10,11 +11,16 @@ import (
 	"github.com/densestvoid/the-amazing-race-score-tracker/users"
 )
 
+var (
+	seasonViewTemplate  = InitTemplate("seasons/player-view.html")
+	leaderboardTemplate = InitTemplate("seasons/leaderboard.html")
+)
+
 func GetSeasonPlayerEndpoint(repo *seasons.Repository, userRepo *users.Repository) Seasoned {
 	getSeasonPlayerWithAdminEndpoint := GetSeasonPlayerWithAdminEndpoint(repo)
 	getSeasonPlayerWithoutAdminEndpoint := GetSeasonPlayerWithoutAdminEndpoint(repo, userRepo)
 
-	return func(session users.Session, season seasons.Season) http.HandlerFunc {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
 		if session.AdminEnabled {
 			return getSeasonPlayerWithAdminEndpoint(session, season)
 		}
@@ -24,7 +30,7 @@ func GetSeasonPlayerEndpoint(repo *seasons.Repository, userRepo *users.Repositor
 }
 
 func GetSeasonPlayerWithoutAdminEndpoint(repo *seasons.Repository, userRepo *users.Repository) Seasoned {
-	return func(session users.Session, season seasons.Season) http.HandlerFunc {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			season, err := repo.GetWithPlayerPerspective(r.Context(), season.ID, session.Player.ID)
 			if err != nil {
@@ -84,7 +90,7 @@ func GetSeasonPlayerWithoutAdminEndpoint(repo *seasons.Repository, userRepo *use
 }
 
 func GetSeasonPlayerWithAdminEndpoint(repo *seasons.Repository) Seasoned {
-	return func(session users.Session, season seasons.Season) http.HandlerFunc {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			season, err := repo.GetWithPlayerPerspective(r.Context(), season.ID, session.Player.ID)
 			if err != nil {
@@ -96,6 +102,32 @@ func GetSeasonPlayerWithAdminEndpoint(repo *seasons.Repository) Seasoned {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
+		}
+	}
+}
+
+func PostPlayerSeasonPlayEndpoint(repo *seasons.Repository) Seasoned {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if err := repo.CreatePlayerSeason(r.Context(), season.ID, session.Player.ID, false); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", season.ID), http.StatusSeeOther)
+		}
+	}
+}
+
+func PostPlayerSeasonViewEndpoint(repo *seasons.Repository) Seasoned {
+	return func(session users.Session, season seasons.PerspectiveSeason) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if err := repo.CreatePlayerSeason(r.Context(), season.ID, session.Player.ID, true); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", season.ID), http.StatusSeeOther)
 		}
 	}
 }

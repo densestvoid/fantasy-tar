@@ -17,7 +17,7 @@
         {{end}}
     </div>
    
-    <form method="post" action="/seasons/{{$season.ID}}/legs/{{.Data.Data.Leg.ID}}/rank">
+    <form method="post" action="/seasons/{{$season.ID}}/legs/{{.Data.Data.Leg.ID}}/ranks">
         <select name="team-id">
             {{range $index, $team := .Data.Data.UnrankedTeams}}
                 <option value="{{$team.ID}}">{{$team.String}}</option>
@@ -39,10 +39,10 @@
                     <img style="display: block;" src="/team-images/{{$team.ID}}">
                     {{$team.String}}
                 </div>
-                <button hx-delete="/seasons/{{$season.ID}}/legs/{{$legID}}/rank/{{$team.RankID}}">Remove</button>
+                <button hx-delete="/seasons/{{$season.ID}}/legs/{{$legID}}/ranks/{{$team.RankID}}">Remove</button>
             </div>
         {{end}}
     </div>
 
-    <button hx-post="/seasons/{{$season.ID}}/legs/{{$legID}}/rank/finalize">Finalize</button>
+    <button hx-post="/seasons/{{$season.ID}}/legs/{{$legID}}/ranks/finalize">Finalize</button>
 {{end}}

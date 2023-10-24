@@ -9,8 +9,6 @@ import (
 type Season struct {
 	ID     uuid.UUID
 	Number int
-	Teams  []TableTeam
-	Legs   []Leg
 }
 
 func (s Season) String() string {
@@ -32,7 +30,6 @@ type TableTeam struct {
 	Team
 	PlaceAverage float64
 	ScoreTotal   int
-	Places       []TablePlacement
 }
 
 type TablePlacement struct {
@@ -94,4 +91,20 @@ type SeasonPlayerLeg struct {
 	LegNumber int
 
 	Score int
+}
+
+type PerspectiveSeason struct {
+	Season
+	ViewOnly bool
+	Teams    []TableTeam
+	Legs     []PerspectiveLeg
+}
+
+type PerspectiveLeg struct {
+	Leg
+	Finalized         bool
+	RankingsFinalized bool
+	Revealed          bool
+	Placements        map[uuid.UUID]TablePlacement
+	Rankings          map[uuid.UUID]Rank
 }
