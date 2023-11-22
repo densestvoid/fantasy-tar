@@ -60,24 +60,24 @@ func GetLogin(repo *users.Repository) http.HandlerFunc {
 func PostLogin(repo *users.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
-			http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
 		user, err := repo.GetUserByEmail(r.Context(), r.PostFormValue("email"))
 		if err != nil {
-			http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
 		if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(r.PostFormValue("password"))); err != nil {
-			http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
 		sessionID, err := repo.CreateSession(r.Context(), user.ID)
 		if err != nil {
-			http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
