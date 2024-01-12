@@ -69,7 +69,7 @@ func main() {
 
 	config.ImageDirectory, ok = os.LookupEnv("IMAGE_DIRECTORY")
 	if !ok {
-		panic("environment variable 'DB_PASSWORD' not set")
+		panic("environment variable 'IMAGE_DIRECTORY' not set")
 	}
 
 	db, err := sql.Open("postgres", fmt.Sprintf(

@@ -470,9 +470,9 @@ type PlayerSeason struct {
 type PlayerTeam struct {
 	Team
 	RankAverage float64
-	ScoreTotal  int
+	ScoreTotal  float64
 	Ranks       []int
-	Scores      []int
+	Scores      []float64
 }
 
 func (r *Repository) GetPlayerLeg(ctx context.Context, playerID, legID uuid.UUID) (PlayerLeg, error) {
@@ -529,7 +529,28 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 	}
 
 	teamRows, err := r.db.QueryContext(ctx, `
-		SELECT teams.id, partner_a, partner_b, COALESCE(AVG(CASE WHEN legs.revealed THEN rankings.rank ELSE NULL END), 0) AS rank_avg, COALESCE(SUM(CASE WHEN legs.revealed THEN (leg_teams.count-place+1)*(leg_teams.count-rankings.rank+1) ELSE NULL END), 0) AS score_total
+		SELECT
+			teams.id, partner_a, partner_b,
+			COALESCE(
+				AVG(
+					CASE WHEN legs.revealed
+						THEN rankings.rank
+						ELSE NULL
+					END
+				), 0
+			) AS rank_avg,
+			COALESCE(
+				SUM(
+					CASE WHEN legs.revealed
+						THEN CAST(100/leg_teams.count AS FLOAT) *
+							(CASE WHEN rank > place
+								THEN place - rank
+								ELSE leg_teams.count + (rank-place)
+							END)/leg_teams.count
+						ELSE 0
+					END
+				),
+			0) AS score_total
 		FROM teams
 			INNER JOIN rankings ON rankings.team_id = teams.id 
 			INNER JOIN player_legs ON player_legs.id = rankings.player_leg_id AND player_legs.player_id = $1
@@ -564,7 +585,16 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 		}
 
 		rankRows, err := r.db.QueryContext(ctx, `
-			SELECT COALESCE(rankings.rank, 0), CASE WHEN legs.revealed THEN COALESCE((leg_teams.teams-place+1)*(leg_teams.teams-rank+1), 0) ELSE 0 END AS score
+			SELECT 
+				COALESCE(rankings.rank, 0),
+				CASE WHEN legs.revealed
+					THEN CAST(100/leg_teams.teams AS FLOAT) *
+						(CASE WHEN rank > place
+							THEN place - rank
+							ELSE leg_teams.teams + (rank-place)
+						END)/leg_teams.teams
+					ELSE 0
+				END AS score
 			FROM (
 				SELECT legs.*, player_legs.revealed AS revealed
 				FROM legs
@@ -590,7 +620,8 @@ func (r *Repository) GetPlayerSeason(ctx context.Context, seasonID, playerID, pe
 		defer rankRows.Close()
 
 		for rankRows.Next() {
-			var rank, score int
+			var rank int
+			var score float64
 			if err := rankRows.Scan(&rank, &score); err != nil {
 				return PlayerSeason{}, err
 			}
@@ -616,7 +647,17 @@ func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, season
 		FROM players
 			LEFT JOIN player_seasons ON player_seasons.player_id = players.id AND player_seasons.season_id = $1
 			LEFT JOIN (
-				SELECT player_legs.player_id AS player_id, SUM(COALESCE((placement_count.count-placements.place+1)*(placement_count.count-rankings.rank+1), 0)) AS score
+				SELECT
+					player_legs.player_id AS player_id,
+					SUM(
+						COALESCE(
+							CAST(100/placement_count.count AS FLOAT) * (CASE WHEN rankings.rank > placements.place
+								THEN placements.place - rankings.rank
+								ELSE placement_count.count + (rankings.rank-placements.place)
+							END)/placement_count.count,
+							0
+						)
+					) AS score
 				FROM (
 					SELECT legs.*, player_legs.revealed AS revealed
 					FROM legs
@@ -653,7 +694,18 @@ func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, season
 		}
 
 		legRows, err := r.db.QueryContext(ctx, `
-			SELECT legs.id, legs.number, SUM(COALESCE((placement_count.count-placements.place+1)*(placement_count.count-rankings.rank+1), 0)) AS score
+			SELECT
+				legs.id,
+				legs.number,
+				SUM(
+					COALESCE(
+						CAST(100/placement_count.count AS FLOAT) * (CASE WHEN rankings.rank > placements.place
+							THEN placements.place - rankings.rank
+							ELSE placement_count.count + (rankings.rank-placements.place)
+						END)/placement_count.count,
+						0
+					)
+				) AS score
 			FROM (
 				SELECT legs.*, player_legs.revealed AS revealed
 				FROM legs

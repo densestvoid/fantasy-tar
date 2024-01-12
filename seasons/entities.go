@@ -81,7 +81,7 @@ type SeasonPlayer struct {
 	PlayerID   uuid.UUID
 	PlayerName string
 
-	Total int
+	Total float64
 
 	Legs []SeasonPlayerLeg
 }
@@ -90,7 +90,7 @@ type SeasonPlayerLeg struct {
 	LegID     uuid.UUID
 	LegNumber int
 
-	Score int
+	Score float64
 }
 
 type PerspectiveSeason struct {

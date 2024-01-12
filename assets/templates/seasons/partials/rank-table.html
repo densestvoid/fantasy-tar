@@ -42,14 +42,14 @@
                             <td style="text-align: center; border-left: 1px solid black;">-</td>
                         {{end}}
 
-                        {{if and (lt $index (len $team.Scores)) (ne (index $team.Scores $index) 0)}}
-                            <td style="text-align: center;">{{index $team.Scores $index}}</td>
+                        {{if and (lt $index (len $team.Scores)) (index $team.Scores $index)}}
+                            <td style="text-align: center;">{{printf "%.1f" (index $team.Scores $index)}}</td>
                         {{else}}
                             <td style="text-align: center;">-</td>
                         {{end}}
                     {{end}}
-                    <td style="text-align: center; border-left: 1px solid black;">{{printf "%.2f" .RankAverage}}</td>
-                    <td style="text-align: center;">{{.ScoreTotal}}</td>
+                    <td style="text-align: center; border-left: 1px solid black;">{{printf "%.1f" .RankAverage}}</td>
+                    <td style="text-align: center;">{{printf "%.1f" .ScoreTotal}}</td>
                 </tr>
                 {{end}}
             </table>

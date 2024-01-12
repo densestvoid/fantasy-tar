@@ -42,13 +42,13 @@
             <tr>
                 <td class="fixed-left"><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
                 {{range $index, $leg := $season.Legs}}
-                    {{if and (lt $index (len $player.Legs)) (ne (index $player.Legs $index).Score 0)}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{(index $player.Legs $index).Score}}</td>
+                    {{if and (lt $index (len $player.Legs)) (index $player.Legs $index).Score}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{(printf "%.1f" (index $player.Legs $index).Score)}}</td>
                     {{else}}
                         <td style="text-align: center; border-left: 1px solid black;">-</td>
                     {{end}}
                 {{end}}
-                <td style="text-align: center; border-left: 1px solid black;">{{.Total}}</td>
+                <td style="text-align: center; border-left: 1px solid black;">{{printf "%.1f" .Total}}</td>
             </tr>
             {{end}}
         </table>
