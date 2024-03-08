@@ -79,10 +79,12 @@ func GetTeamsList(repo *seasons.Repository) Seasoned {
 				return
 			}
 
-			tar.ListTemplate.Execute(w, tar.List[seasons.Team]{
+			if err := tar.ListTemplate.Execute(w, tar.List[seasons.Team]{
 				Endpoint: fmt.Sprintf("/seasons/%s/teams", season.ID),
 				Items:    teams,
-			})
+			}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 		}
 	}
 }

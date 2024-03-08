@@ -8,6 +8,7 @@ import (
 	"math/rand"
 	"os"
 	"path"
+	"path/filepath"
 
 	"github.com/google/uuid"
 )
@@ -19,7 +20,7 @@ var alphaNumerics = []rune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
 func RandomAlphaNumeric(l int) string {
 	var str string
 	for i := 0; i < l; i++ {
-		str += string(alphaNumerics[rand.Intn(len(alphaNumerics))])
+		str += string(alphaNumerics[rand.Intn(len(alphaNumerics))]) //#nosec G404 -- random image name, unknown to users
 	}
 	return str
 }
@@ -34,8 +35,8 @@ func NewRepository(directory string, db *sql.DB) *Repository {
 }
 
 func (r *Repository) Create(ctx context.Context, teamID uuid.UUID, img image.Image) (uuid.UUID, error) {
-	filepath := path.Join(r.directory, RandomAlphaNumeric(RandomLength))
-	file, err := os.OpenFile(filepath, os.O_CREATE|os.O_WRONLY, os.ModeType)
+	fpath := path.Join(r.directory, RandomAlphaNumeric(RandomLength))
+	file, err := os.OpenFile(filepath.Clean(fpath), os.O_CREATE|os.O_WRONLY, os.ModeType)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -49,7 +50,7 @@ func (r *Repository) Create(ctx context.Context, teamID uuid.UUID, img image.Ima
 		INSERT INTO team_images (id, team_id, filepath)
 		VALUES (uuid_generate_v4(), $1, $2)
 		RETURNING id
-	`, teamID, filepath)
+	`, teamID, fpath)
 	if err := row.Err(); err != nil {
 		return uuid.Nil, err
 	}
@@ -72,12 +73,12 @@ func (r *Repository) Get(ctx context.Context, teamID uuid.UUID) (image.Image, er
 		return nil, err
 	}
 
-	var filepath string
-	if err := row.Scan(&filepath); err != nil {
+	var fpath string
+	if err := row.Scan(&fpath); err != nil {
 		return nil, err
 	}
 
-	file, err := os.OpenFile(filepath, os.O_RDONLY, os.ModeType)
+	file, err := os.OpenFile(filepath.Clean(fpath), os.O_RDONLY, os.ModeType)
 	if err != nil {
 		return nil, err
 	}

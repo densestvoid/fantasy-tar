@@ -108,10 +108,12 @@ func GetLegList(repo *seasons.Repository) Seasoned {
 				return
 			}
 
-			tar.ListTemplate.Execute(w, tar.List[seasons.Leg]{
+			if err := tar.ListTemplate.Execute(w, tar.List[seasons.Leg]{
 				Endpoint: fmt.Sprintf("/seasons/%s/legs", season.ID),
 				Items:    legs,
-			})
+			}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 		}
 	}
 }

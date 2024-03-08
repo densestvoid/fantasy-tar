@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -124,7 +125,15 @@ func main() {
 
 	loggedMux := middleware.Logger(mux)
 
-	if err := http.ListenAndServe(":80", loggedMux); err != nil {
+	server := http.Server{
+		Addr:         ":80",
+		Handler:      loggedMux,
+		ReadTimeout:  time.Second * 5,
+		WriteTimeout: time.Second * 5,
+		IdleTimeout:  time.Second * 5,
+	}
+
+	if err := server.ListenAndServe(); err != nil {
 		panic(err)
 	}
 }

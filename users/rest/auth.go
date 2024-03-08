@@ -38,18 +38,24 @@ func GetLogin(repo *users.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		sessionCookie, err := r.Cookie("SessionID")
 		if err != nil {
-			loginTemplate.Execute(w, nil)
+			if err := loginTemplate.Execute(w, nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 
 		sessionID, err := uuid.Parse(sessionCookie.Value)
 		if err != nil {
-			loginTemplate.Execute(w, nil)
+			if err := loginTemplate.Execute(w, nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 
 		if _, err := repo.GetSession(r.Context(), sessionID); err != nil {
-			loginTemplate.Execute(w, nil)
+			if err := loginTemplate.Execute(w, nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 
@@ -96,18 +102,24 @@ func GetSignup(repo *users.Repository) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		sessionCookie, err := r.Cookie("SessionID")
 		if err != nil {
-			signupTemplate.Execute(w, nil)
+			if err := signupTemplate.Execute(w, nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 
 		sessionID, err := uuid.Parse(sessionCookie.Value)
 		if err != nil {
-			signupTemplate.Execute(w, nil)
+			if err := signupTemplate.Execute(w, nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 
 		if _, err := repo.GetSession(r.Context(), sessionID); err != nil {
-			signupTemplate.Execute(w, nil)
+			if err := signupTemplate.Execute(w, nil); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
 			return
 		}
 
