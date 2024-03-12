@@ -31,8 +31,8 @@ func (r *Repository) GetWithPlayerPerspective(ctx context.Context, seasonID, per
 	row := r.db.QueryRowContext(ctx, `
 		SELECT id, number, view_only
 		FROM seasons
-			INNER JOIN player_seasons ON player_seasons.season_id = seasons.id
-		WHERE seasons.id = $1 AND player_seasons.player_id = $2
+			LEFT JOIN player_seasons ON player_seasons.season_id = seasons.id AND player_seasons.player_id = $2
+		WHERE seasons.id = $1
 		LIMIT 1
 	`, seasonID, perspectivePlayerID)
 	if err := row.Err(); err != nil {
@@ -40,9 +40,12 @@ func (r *Repository) GetWithPlayerPerspective(ctx context.Context, seasonID, per
 	}
 
 	var season PerspectiveSeason
-	if err := row.Scan(&season.ID, &season.Number, &season.ViewOnly); err != nil {
-		return PerspectiveSeason{}, err
+	var viewOnly sql.NullBool
+	if err := row.Scan(&season.ID, &season.Number, &viewOnly); err != nil || !viewOnly.Valid {
+		return season, err
 	}
+
+	season.ViewOnly = viewOnly.Bool
 
 	teams, err := r.GetSeasonTeams(ctx, seasonID, perspectivePlayerID)
 	if err != nil {

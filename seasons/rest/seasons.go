@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -46,6 +48,10 @@ func (s *Seasoner) Season(f Seasoned) http.HandlerFunc {
 			}
 
 			season, err := s.repo.GetWithPlayerPerspective(r.Context(), seasonID, session.Player.ID)
+			if errors.Is(err, sql.ErrNoRows) {
+				f(session, season)(w, r)
+				return
+			}
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
