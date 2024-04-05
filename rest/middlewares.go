@@ -1,0 +1,134 @@
+package rest
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
+	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
+)
+
+type SessionCtxKey struct{}
+
+func NewSessionMiddleware(manager *session.Manager) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			sessionCookie, err := r.Cookie("SessionID")
+			if err != nil {
+				http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+				return
+			}
+
+			sessionID, err := uuid.Parse(sessionCookie.Value)
+			if err != nil {
+				http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+				return
+			}
+
+			session, err := manager.GetSession(r.Context(), sessionID)
+			if err != nil {
+				http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), SessionCtxKey{}, session)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+type SeasonCtxKey struct{}
+
+func NewSeasonMiddleware(seasonRepo season.Repository) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			seasonID, err := uuid.Parse(chi.URLParam(r, "season-id"))
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			season, err := seasonRepo.GetSeason(r.Context(), seasonID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), SeasonCtxKey{}, season)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+type PlayerCtxKey struct{}
+
+func NewPlayerMiddleware(playerRepo player.Repository) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			playerID, err := uuid.Parse(chi.URLParam(r, "player-id"))
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			player, err := playerRepo.GetPlayer(r.Context(), playerID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), PlayerCtxKey{}, player)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+type LegCtxKey struct{}
+
+func NewLegMiddleware(seasonRepo season.Repository) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			legID, err := uuid.Parse(chi.URLParam(r, "leg-id"))
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			leg, err := seasonRepo.GetLeg(r.Context(), legID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), LegCtxKey{}, leg)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+type TeamCtxKey struct{}
+
+func NewTeamMiddleware(seasonRepo season.Repository) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			teamID, err := uuid.Parse(chi.URLParam(r, "team-id"))
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			team, err := seasonRepo.GetTeam(r.Context(), teamID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), TeamCtxKey{}, team)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}

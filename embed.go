@@ -6,7 +6,8 @@ import (
 	"html/template"
 	"path"
 	"strconv"
-	"strings"
+
+	"github.com/google/uuid"
 )
 
 //go:embed assets/js/*.js assets/images/*
@@ -27,7 +28,10 @@ func InitTemplate(names ...string) *template.Template {
 			return a + b
 		},
 		"floatf": func(f float64) string {
-			return strings.TrimRight(strconv.FormatFloat(f, 'f', 2, 64), ".0")
+			return strconv.FormatFloat(f, 'f', 1, 64)
+		},
+		"isZeroUUID": func(id uuid.UUID) bool {
+			return id == uuid.Nil
 		},
 	}
 

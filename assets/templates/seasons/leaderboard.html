@@ -2,55 +2,24 @@
 
 {{define "season-content"}}
     {{$session := .Session}}
-    {{$season := .Data.Season}}
-    {{$nextPlayerLeg := .Data.Data.NextPlayerLeg}}
-    {{$players := .Data.Data.Players}}
+    {{$season := .Season}}
+    {{$LegToPredict := .LegToPredict}}
+    {{$legToReveal := .LegToReveal}}
+    {{$players := .Players}}
     <h2 style="display: block; width: 100%; text-align: center;">Leaderboard</h2>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
-        {{if not .Data.Data.ViewOnly}}
-            <a href="/seasons/{{$season.ID}}/player/{{$session.Player.ID}}"><button>Me</button></a>
+        {{if not .ViewOnly}}
+            <a href="/seasons/{{$season.ID}}/players/{{$session.PlayerID}}"><button>Me</button></a>
         {{end}}
-        {{if and (ne $nextPlayerLeg nil) ($nextPlayerLeg.Finalized)}}
-            <form style="display: inline-block;" method="post" action="/seasons/{{$season.ID}}/legs/{{$nextPlayerLeg.ID}}/reveal"><input type="submit" value="Reveal"></form>
+        {{if not (isZeroUUID $legToReveal)}}
+            <form style="display: inline-block;" method="post" action="/seasons/{{$season.ID}}/legs/{{$legToReveal}}/reveal"><input type="submit" value="Reveal"></form>
+        {{else if not (isZeroUUID $LegToPredict)}}
+            <a style="display: inline-block;" href="/seasons/{{$season.ID}}/legs/{{$LegToPredict}}/ranks"><button>Predict</button></a>
         {{end}}
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
+        <a href="/seasons/{{$season.ID}}/admin"><button>Admin</button></a>
     </div>
 
-    {{template "placement-table" $season}}
-
-    <h2 style="font-size: larger; text-align: center; padding-bottom: 0px;">Players</h2>
-    <div id="season-outcome" style="overflow-x: auto;">
-        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
-            <thead>
-                <tr>
-                    <th class="fixed-left" rowspan="2" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
-                    {{range $season.Legs}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
-                    {{end}}
-                    <th rowspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">
-                        <div>Score</div>
-                        <div>Total</div>
-                    </th>
-                </tr>
-                <tr>
-                    {{range $season.Legs}}
-                        <th style="border-left: 1px solid black; border-bottom: 1px solid black;">{{.Locale}}</th>
-                    {{end}}
-                </tr>
-            </thead>
-            {{range $player := $players}}
-            <tr>
-                <td class="fixed-left"><a href="/seasons/{{$season.ID}}/player/{{.PlayerID}}">{{.PlayerName}}</a></td>
-                {{range $index, $leg := $season.Legs}}
-                    {{if and (lt $index (len $player.Legs)) (index $player.Legs $index).Score}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{(printf "%.1f" (index $player.Legs $index).Score)}}</td>
-                    {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;">-</td>
-                    {{end}}
-                {{end}}
-                <td style="text-align: center; border-left: 1px solid black;">{{printf "%.1f" .Total}}</td>
-            </tr>
-            {{end}}
-        </table>
-    </div>
+    <div hx-get="/seasons/{{$season.ID}}/players/{{$session.PlayerID}}/components/outcomes" hx-trigger="load"></div>
+    <div hx-get="/seasons/{{$season.ID}}/components/leaderboard" hx-trigger="load"></div>
 {{end}}

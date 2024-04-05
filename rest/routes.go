@@ -1,0 +1,96 @@
+package rest
+
+import (
+	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
+	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
+	"github.com/go-chi/chi/v5"
+)
+
+func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository, playerRepo player.Repository) func(chi.Router) {
+	return func(r chi.Router) {
+		r.Use(NewSessionMiddleware(sessionManager))
+
+		seasonEndpoints := SeasonEndpoints{seasonRepo: *seasonRepo, playerRepo: playerRepo}
+		legEndpoints := LegEndpoints{seasonRepo: *seasonRepo}
+		teamEndpoints := TeamEndpoints{seasonRepo: *seasonRepo, playerRepo: playerRepo}
+
+		r.Get("/", seasonEndpoints.GetSeasonsEndpoint)
+
+		r.Get("/create/button", seasonEndpoints.GetSeasonCreateButtonEndpoint)
+		r.Get("/create/form", seasonEndpoints.GetSeasonCreateFormEndpoint)
+		r.Post("/create", seasonEndpoints.PostSeasonsCreateEndpoint)
+
+		r.Get("/list", seasonEndpoints.GetSeasonsListEndpoint)
+
+		r.Route("/{season-id}", func(r chi.Router) {
+			r.Use(NewSeasonMiddleware(*seasonRepo))
+
+			r.Get("/", seasonEndpoints.GetSeasonEndpoint)
+			r.Post("/play", seasonEndpoints.PostPlayerSeasonPlayEndpoint)
+			r.Post("/view", seasonEndpoints.PostPlayerSeasonViewEndpoint)
+			r.Get("/admin", seasonEndpoints.GetSeasonAdminEndpoint)
+			r.Get("/leaderboard", seasonEndpoints.GetSeasonLeaderboardEndpoint)
+
+			r.Route("/players/{player-id}", func(r chi.Router) {
+				r.Use(NewPlayerMiddleware(playerRepo))
+
+				r.Get("/", seasonEndpoints.GetSeasonPlayerEndpoint)
+				r.Route("/components", func(r chi.Router) {
+					r.Get("/outcomes", seasonEndpoints.GetSeasonPlacementsComponentEndpoint)
+				})
+			})
+
+			r.Route("/legs", func(r chi.Router) {
+				r.Post("/create", legEndpoints.PostLegCreate)
+				r.Get("/list", legEndpoints.GetLegList)
+
+				r.Route("/{leg-id}", func(r chi.Router) {
+					r.Use(NewLegMiddleware(*seasonRepo))
+
+					r.Get("/", legEndpoints.GetSeasonLegEndpoint)
+					r.Get("/teams", legEndpoints.GetSeasonLegRanksEndpoint)
+					r.Post("/finalize", legEndpoints.PostSeasonLegFinalizeEndpoint)
+
+					r.Post("/reveal", legEndpoints.PostSeasonLegRevealEndpoint)
+
+					r.Route("/placements", func(r chi.Router) {
+						r.Get("/create", legEndpoints.GetLegPlacementCreate)
+						r.Post("/create", legEndpoints.PostLegPlacementCreate)
+
+						r.Get("/list", legEndpoints.GetLegPlacementList)
+					})
+
+					r.Route("/ranks", func(r chi.Router) {
+						r.Get("/", legEndpoints.GetSeasonLegTeamRanksEndpoint)
+						r.Post("/", legEndpoints.PostSeasonLegTeamRanksEndpoint)
+
+						r.Post("/finalize", legEndpoints.PostSeasonLegTeamRankingsFinalizeEndpoint)
+						r.Delete("/{rank-id}", legEndpoints.DeleteSeasonLegTeamRankEndpoint)
+					})
+
+					r.Route("/components", func(r chi.Router) {
+						r.Get("/leg-team-rankings-by-player", seasonEndpoints.GetSeasonLegTeamRankingsByPlayerComponentsEndpoint)
+					})
+				})
+			})
+
+			r.Route("/teams", func(r chi.Router) {
+				r.Get("/", teamEndpoints.GetSeasonTeamsEndpoint)
+				r.Post("/create", teamEndpoints.PostTeamsCreate)
+				r.Get("/list", teamEndpoints.GetTeamsList)
+
+				r.With(NewTeamMiddleware(*seasonRepo)).Get("/{team-id}", teamEndpoints.GetSeasonTeamEndpoint)
+
+				r.Route("/components", func(r chi.Router) {
+					r.Get("/ranks-by-leg", teamEndpoints.GetSeasonTeamRankingsByLegComponentsEndpoint)
+					r.Get("/ranks-by-player", teamEndpoints.GetSeasonTeamRankingsByPlayerComponentsEndpoint)
+				})
+			})
+
+			r.Route("/components", func(r chi.Router) {
+				r.Get("/leaderboard", seasonEndpoints.GetSeasonLeaderboardComponentEndpoint)
+			})
+		})
+	}
+}

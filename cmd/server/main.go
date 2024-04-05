@@ -13,11 +13,16 @@ import (
 	_ "github.com/lib/pq"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
-	"github.com/densestvoid/the-amazing-race-score-tracker/images"
-	"github.com/densestvoid/the-amazing-race-score-tracker/seasons"
-	seasonsrest "github.com/densestvoid/the-amazing-race-score-tracker/seasons/rest"
-	"github.com/densestvoid/the-amazing-race-score-tracker/users"
-	usersrest "github.com/densestvoid/the-amazing-race-score-tracker/users/rest"
+	"github.com/densestvoid/the-amazing-race-score-tracker/data/images"
+	playerData "github.com/densestvoid/the-amazing-race-score-tracker/data/player"
+	seasonData "github.com/densestvoid/the-amazing-race-score-tracker/data/season"
+	sessionData "github.com/densestvoid/the-amazing-race-score-tracker/data/session"
+	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
+	"github.com/densestvoid/the-amazing-race-score-tracker/rest"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/validation"
 )
 
 // var homeTemplate = tar.InitTemplate("base.html", "home.html")
@@ -90,13 +95,20 @@ func main() {
 		panic(err)
 	}
 
-	userRepo := users.NewRepository(db)
-	seasonRepo := seasons.NewRepository(db)
+	playerRepo := playerData.NewSQLRepository(db)
+	playerManager := player.NewManager(playerRepo)
+
+	userRepo := userData.NewSQLRepository(db)
+	userManager := user.NewManager(userRepo, playerRepo, &validation.EmailValidator{}, &validation.PasswordValidator{})
+
+	seasonRepo := seasonData.NewRepository(db)
 	imageRepo := images.NewRepository(config.ImageDirectory, db)
 
-	mux := chi.NewMux()
+	sessionRepo := sessionData.NewSQLRepository(db)
+	sessionManager := session.NewManager(sessionRepo, userRepo)
+	sessionMiddleware := rest.NewSessionMiddleware(sessionManager)
 
-	authorizer := usersrest.NewAuthorizer(userRepo)
+	mux := chi.NewMux()
 
 	// No home screen yet, route to seasons list
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -109,19 +121,26 @@ func main() {
 	))
 
 	// Handler for `/auth``
-	mux.Route("/auth", usersrest.NewAuthMux(userRepo, authorizer))
+	authEndpoints := rest.NewAuthEndpoints(sessionMiddleware, userManager, sessionManager)
+	mux.Route("/auth", authEndpoints.NewMux())
 
 	// Handlers for `/users`
-	mux.Route("/user", usersrest.NewUserMux(userRepo, authorizer))
+	userEndpoints := rest.NewUserEndpoints(sessionMiddleware, userManager)
+	mux.Route("/user", userEndpoints.NewMux())
 
 	// Handlers for `/players`
-	mux.Route("/player", usersrest.NewPlayerMux(userRepo, authorizer))
+	playerEndpoints := rest.NewPlayerEndpoints(sessionMiddleware, playerManager)
+	mux.Route("/player", playerEndpoints.NewMux())
 
 	// Handlers for `/seasons`
-	mux.Route("/seasons", seasonsrest.NewSeasonMux(seasonRepo, userRepo, authorizer))
+	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, playerRepo))
 
 	// Handlers for `/team-images`
-	mux.Route("/team-images", images.NewMux(imageRepo))
+	mux.Route("/team-images", rest.NewImagesMux(imageRepo))
+
+	// Handler for `/components`
+	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, playerRepo)
+	mux.Route("/components", componentsEndpoints.NewMux())
 
 	loggedMux := middleware.Logger(mux)
 

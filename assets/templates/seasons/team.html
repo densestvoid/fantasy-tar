@@ -1,8 +1,8 @@
 {{define "title"}}Team{{end}}
 
 {{define "season-content"}}
-    <h2 style="text-align: center;">Team {{.Data.Data.Team.String}}</h2>
-    <form hx-swap="none" hx-on::after-request="this.reset()" hx-post="/team-images/{{.Data.Data.Team.ID}}" enctype="multipart/form-data">
+    <h2 style="text-align: center;">Team {{.Team.String}}</h2>
+    <form hx-swap="none" hx-on::after-request="this.reset()" hx-post="/team-images/{{.Team.ID}}" enctype="multipart/form-data">
         <fieldset>
             <label>Image</label>
             <input type="file" name="image" accept="image/*">
@@ -10,5 +10,5 @@
         </fieldset>
     </form>
 
-    <img src="/team-images/{{.Data.Data.Team.ID}}">
+    <img src="/team-images/{{.Team.ID}}">
 {{end}}

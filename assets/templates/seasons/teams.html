@@ -1,98 +1,15 @@
 {{define "title"}}Teams{{end}}
 
 {{define "season-content"}}
-    {{$season := .Data.Season}}
-    {{$teamsRankings := .Data.Data.Teams}}
-    {{$playerRankings := .Data.Data.Players}}
+    {{$season := .Season}}
+    {{$legs := .Legs}}
     
     <h2 style="display: block; width: 100%; text-align: center;">Team Rank Averages</h2>
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
-        {{if not .Data.Data.ViewOnly}}<a href="/seasons/{{$season.ID}}/player/{{.Session.Player.ID}}"><button>Me</button></a>{{end}}
+        <a href="/seasons/{{$season.ID}}/players/{{.Session.PlayerID}}"><button>Me</button></a>
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
     </div>
     
-    {{template "placement-table" $season}}
-
-    <h2 style="font-size: larger; text-align: center;">By Leg</h2>
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
-            <thead>
-                <tr>
-                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Legs</th>
-                    {{range $teamsRankings}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black">{{.Team.PartnerA}}</th>
-                    {{end}}
-                </tr>
-                <tr>
-                    {{range $teamsRankings}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">and</th>
-                    {{end}}
-                </tr>
-                <tr>
-                    {{range $teamsRankings}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">{{.Team.PartnerB}}</th>
-                    {{end}}
-                </tr>
-            </thead>
-            {{range $index, $leg := $season.Legs}}
-            <tr>
-                <td class="fixed-left">Leg {{.Number}}: {{.Locale}}</td>
-                {{range $teamsRankings}}
-                    {{$rank := index .LegRankAvgs $index}}
-                    {{if ne $rank 0.0}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{floatf $rank}}</td>
-                    {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;">-</td>
-                    {{end}}
-                {{end}}
-            </tr>
-            {{end}}
-            <tr>
-                <td class="fixed-left" style="border-top: 1px solid black;">Average</td>
-                {{range $teamsRankings}}
-                    {{if ne .RankAvg 0.0}}
-                        <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;">{{floatf .RankAvg}}</td>
-                    {{else}}
-                        <td style="text-align: center; border-left: 1px solid black; border-top: 1px solid black;">0</td>
-                    {{end}}
-                {{end}}
-            </tr>
-        </table>
-    </div>
-
-    <h2 style="font-size: larger; text-align: center;">By Player</h2>
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
-            <thead>
-                <tr>
-                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
-                    {{range $teamsRankings}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black">{{.Team.PartnerA}}</th>
-                    {{end}}
-                </tr>
-                <tr>
-                    {{range $teamsRankings}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">and</th>
-                    {{end}}
-                </tr>
-                <tr>
-                    {{range $teamsRankings}}
-                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">{{.Team.PartnerB}}</th>
-                    {{end}}
-                </tr>
-            </thead>
-            {{range $player := $playerRankings}}
-            <tr>
-                <td class="fixed-left">{{.String}}</td>
-                {{range $index, $team := $teamsRankings}}
-                    {{if ne (index $player.TeamRankAvgs $team.Team.ID) 0.0}}
-                        <td style="text-align: center; border-left: 1px solid black;">{{floatf (index $player.TeamRankAvgs $team.Team.ID)}}</td>
-                    {{else}}
-                        <td style="text-align: center; border-left: 1px solid black;">-</td>
-                    {{end}}
-                {{end}}
-            </tr>
-            {{end}}
-        </table>
-    </div>
+    <div hx-get="/seasons/{{$season.ID}}/teams/components/ranks-by-leg" hx-trigger="load"></div>
+    <div hx-get="/seasons/{{$season.ID}}/teams/components/ranks-by-player" hx-trigger="load"></div>
 {{end}}

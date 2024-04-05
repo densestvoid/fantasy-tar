@@ -1,0 +1,74 @@
+{{$season := .Season}}
+{{$legs := .Legs}}
+{{$teams := .Teams}}
+{{$rankings := .Rankings}}
+{{$placements := .Placements}}
+{{$scores := .Scores}}
+<div id="season-outcome">
+    <h2 style="text-align: center; font-size: larger; padding-bottom: 0px;">Outcomes</h2>
+    <div style="overflow-x: auto;">
+        <table style="overflow-x: auto; width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
+            <thead>
+                <tr>
+                    <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Teams</th>
+                    {{range .Legs}}
+                        <th colspan="3" style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">
+                            <a href="/seasons/{{$season.ID}}/legs/{{.ID}}/teams">
+                                Leg {{.Number}}:
+                            </a>
+                        </th>
+                    {{end}}
+                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">
+                        <div>Rank</div>
+                        <div>Average</div>
+                    </th>
+                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">
+                        <div>Place</div>
+                        <div>Average</div>
+                    </th>
+                    <th rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">
+                        <div>Score</div>
+                        <div>Total</div>
+                    </th>
+                </tr>
+                <tr>
+                    {{range .Legs}}
+                        <th colspan="3" style="border-left: 1px solid black;">{{.Locale}}</th>
+                    {{end}}
+                </tr>
+                <tr>
+                    {{range .Legs}}
+                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">Rank</th>
+                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">Place</th>
+                        <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">Score</th>
+                    {{end}}
+                </tr>
+            </thead>
+            {{range $team := $teams}}
+            <tr>
+                <td class="fixed-left">{{.String}}</td>
+                {{range $index, $leg := $legs}}
+                    {{if $rankings.Exists $leg.ID $team.ID}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{$rankings.Get $leg.ID $team.ID}}</td>
+                    {{else}}
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                    {{end}}
+                    {{if $placements.Exists $leg.ID $team.ID}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{$placements.Get $leg.ID $team.ID}}</td>
+                    {{else}}
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                    {{end}}
+                    {{if $scores.Exists $leg.ID $team.ID}}
+                        <td style="text-align: center; border-left: 1px solid black;">{{floatf ($scores.Get $leg.ID $team.ID)}}</td>
+                    {{else}}
+                        <td style="text-align: center; border-left: 1px solid black;">-</td>
+                    {{end}}
+                {{end}}
+                <td style="text-align: center; border-left: 1px solid black;">{{floatf .RankAverage}}</td>
+                <td style="text-align: center;">{{floatf .PlaceAverage}}</td>
+                <td style="text-align: center;">{{floatf .ScoreTotal}}</td>
+            </tr>
+            {{end}}
+        </table>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+{{$teams := .Teams}}
+{{$players := .Players}}
+{{$rankings := .Rankings}}
+
+<h2 style="font-size: larger; text-align: center;">By Player</h2>
+<div style="overflow-x: auto;">
+    <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
+        <thead>
+            <tr>
+                <th class="fixed-left" rowspan="3" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
+                {{range $teams}}
+                    <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black">{{.PartnerA}}</th>
+                {{end}}
+            </tr>
+            <tr>
+                {{range $teams}}
+                    <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">and</th>
+                {{end}}
+            </tr>
+            <tr>
+                {{range $teams}}
+                    <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">{{.PartnerB}}</th>
+                {{end}}
+            </tr>
+        </thead>
+        {{range $player := $players}}
+        <tr>
+            <td class="fixed-left">{{.Name}}</td>
+            {{range $team := $teams}}
+                {{if $rankings.Exists $player.ID $team.ID}}
+                    <td style="text-align: center; border-left: 1px solid black;">{{$rankings.Get $player.ID $team.ID}}</td>
+                {{else}}
+                    <td style="text-align: center; border-left: 1px solid black;">-</td>
+                {{end}}
+            {{end}}
+        </tr>
+        {{end}}
+    </table>
+</div>

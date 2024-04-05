@@ -1,15 +1,15 @@
 {{define "title"}}Rank{{end}}
 
 {{define "season-content"}}
-    {{$season := .Data.Season}}
-    {{$legID := .Data.Data.Leg.ID}}
+    {{$season := .Season}}
+    {{$legID := .Leg.ID}}
     <div style="display: block; width: 100%; text-align: center; padding: 0px 0px 20px 0px;">
         <a href="/seasons/{{$season.ID}}"><button>Me</button></a>
         <a href="/seasons/{{$season.ID}}/leaderboard"><button>Leaderboard</button></a>
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
     </div>
     <div>
-        {{range $index, $team := .Data.Data.UnrankedTeams}}
+        {{range $index, $team := .UnrankedTeams}}
             <div style="display: inline-block; text-align: center;">
                 <img style="display: block;" src="/team-images/{{$team.ID}}">
                 {{$team.String}}
@@ -17,14 +17,14 @@
         {{end}}
     </div>
    
-    <form method="post" action="/seasons/{{$season.ID}}/legs/{{.Data.Data.Leg.ID}}/ranks">
+    <form method="post" action="/seasons/{{$season.ID}}/legs/{{.Leg.ID}}/ranks">
         <select name="team-id">
-            {{range $index, $team := .Data.Data.UnrankedTeams}}
+            {{range $index, $team := .UnrankedTeams}}
                 <option value="{{$team.ID}}">{{$team.String}}</option>
             {{end}}
         </select>
         <select name="rank">
-            {{range $index, $rank := .Data.Data.Ranks}}
+            {{range $index, $rank := .Ranks}}
                 <option value="{{$rank}}">{{$rank}}</option>
             {{end}}
         </select>
@@ -32,7 +32,7 @@
     </form>
 
     <div>
-        {{range $index, $team := .Data.Data.RankedTeams}}
+        {{range $index, $team := .RankedTeams}}
             <div class="team-ranking" style="display: inline-block; text-align: center;">
                 <div>
                     {{$team.Rank}}

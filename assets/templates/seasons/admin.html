@@ -1,7 +1,7 @@
 {{define "title"}}Admin{{end}}
 
 {{define "season-content"}}
-    {{with .Data.Season}}
+    {{with .Season}}
         <div style="display: flex;">
             <div id="season-teams" style="flex: 50%;">
                 <h2>Teams</h2>
@@ -36,9 +36,5 @@
                 </div>
             </div>
         </div>
-
-        <hr>
-
-        {{template "placement-table" .}}
     {{end}}
 {{end}}

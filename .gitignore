@@ -1,3 +1,9 @@
+# VSCode
+.vscode
+**.DS_Store
+
+# Testing
 cmd/server/psql
 
+# Build Artifacts
 *.tar.gz
