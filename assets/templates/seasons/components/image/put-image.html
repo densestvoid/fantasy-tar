@@ -1,0 +1,18 @@
+<fieldset>
+    <label>Image</label>
+    <input id="image-file" type="file" name="file" accept="image/jpeg">
+    <input type="submit" onclick="putImage()">
+</fieldset>
+
+<script>
+    function putImage() {
+        let headers = new Headers({{.Headers}});
+        let image = document.getElementById("image-file").files[0];
+
+        fetch({{.URL}}, {
+            headers: headers,
+            method: 'PUT',
+            body: image,
+        });
+    }
+</script>

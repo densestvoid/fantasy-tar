@@ -11,7 +11,7 @@
     <div>
         {{range $index, $team := .UnrankedTeams}}
             <div style="display: inline-block; text-align: center;">
-                <img style="display: block;" src="/team-images/{{$team.ID}}">
+                <div style="display: block;" hx-get="/team-image/{{$team.ID}}/component/get" hx-trigger="load">
                 {{$team.String}}
             </div>
         {{end}}
@@ -36,7 +36,7 @@
             <div class="team-ranking" style="display: inline-block; text-align: center;">
                 <div>
                     {{$team.Rank}}
-                    <img style="display: block;" src="/team-images/{{$team.ID}}">
+                    <div style="display: block;" hx-get="/team-image/{{$team.ID}}/component/get" hx-trigger="load">
                     {{$team.String}}
                 </div>
                 <button hx-delete="/seasons/{{$season.ID}}/legs/{{$legID}}/ranks/{{$team.RankID}}">Remove</button>

@@ -50,15 +50,15 @@ func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository
 
 					r.Get("/", legEndpoints.GetSeasonLegEndpoint)
 					r.Get("/teams", legEndpoints.GetSeasonLegRanksEndpoint)
-					r.Post("/finalize", legEndpoints.PostSeasonLegFinalizeEndpoint)
 
 					r.Post("/reveal", legEndpoints.PostSeasonLegRevealEndpoint)
 
-					r.Route("/placements", func(r chi.Router) {
-						r.Get("/create", legEndpoints.GetLegPlacementCreate)
-						r.Post("/create", legEndpoints.PostLegPlacementCreate)
+					r.Route("/places", func(r chi.Router) {
+						r.Get("/", legEndpoints.GetSeasonLegTeamPlacesEndpoint)
+						r.Post("/", legEndpoints.PostSeasonLegTeamPlacesEndpoint)
 
-						r.Get("/list", legEndpoints.GetLegPlacementList)
+						r.Post("/finalize", legEndpoints.PostSeasonLegTeamPlacesFinalizeEndpoint)
+						r.Delete("/{place-id}", legEndpoints.DeleteSeasonLegTeamPlaceEndpoint)
 					})
 
 					r.Route("/ranks", func(r chi.Router) {

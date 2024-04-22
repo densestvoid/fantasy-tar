@@ -314,6 +314,39 @@ func (r *Repository) ListTeams(ctx context.Context, seasonID uuid.UUID) ([]Team,
 	return teams, nil
 }
 
+func (r *Repository) ListTeamsForLeg(ctx context.Context, seasonID uuid.UUID, legID uuid.UUID) ([]Team, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, partner_a, partner_b
+		FROM teams
+		WHERE season_id = $1 AND id NOT IN (
+			SELECT team_id
+			FROM placements
+				INNER JOIN legs ON legs.id = placements.leg_id
+			WHERE placements.eliminated AND legs.number < (
+				SELECT number
+				FROM legs
+				WHERE id = $2
+				LIMIT 1
+			)
+		)
+	`, seasonID, legID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var teams []Team
+	for rows.Next() {
+		var team Team
+		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB); err != nil {
+			return nil, err
+		}
+		teams = append(teams, team)
+	}
+
+	return teams, nil
+}
+
 func (r *Repository) CreateLeg(ctx context.Context, seasonID uuid.UUID, leg Leg) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
@@ -356,6 +389,65 @@ func (r *Repository) ListLegs(ctx context.Context, seasonID uuid.UUID) ([]Leg, e
 	}
 
 	return legs, nil
+}
+
+func (r *Repository) ListUnplacedLegTeams(ctx context.Context, leg Leg) ([]Team, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, partner_a, partner_b
+		FROM teams
+		WHERE season_id = $1 AND id NOT IN (
+			SELECT team_id
+			FROM placements
+				INNER JOIN legs ON legs.id = placements.leg_id
+			WHERE (legs.number < $2 AND placements.eliminated) OR legs.id = $3
+		)
+	`, leg.SeasonID, leg.Number, leg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var teams []Team
+	for rows.Next() {
+		var team Team
+		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB); err != nil {
+			return nil, err
+		}
+		teams = append(teams, team)
+	}
+
+	return teams, nil
+}
+
+type PlacedTeam struct {
+	Team
+	PlaceID uuid.UUID
+	Place   int
+}
+
+func (r *Repository) ListPlacedLegTeams(ctx context.Context, leg Leg) ([]PlacedTeam, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT teams.id, partner_a, partner_b, placements.id, placements.place
+		FROM teams
+			INNER JOIN placements ON teams.id = placements.team_id
+		WHERE season_id = $1 AND placements.leg_id = $2
+		ORDER BY place ASC
+	`, leg.SeasonID, leg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var teams []PlacedTeam
+	for rows.Next() {
+		var team PlacedTeam
+		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB, &team.PlaceID, &team.Place); err != nil {
+			return nil, err
+		}
+		teams = append(teams, team)
+	}
+
+	return teams, nil
 }
 
 func (r *Repository) ListUnrankedLegTeams(ctx context.Context, leg Leg, playerID uuid.UUID) ([]Team, error) {
@@ -429,6 +521,11 @@ func (r *Repository) ListRankedLegTeams(ctx context.Context, leg Leg, playerID u
 	return teams, nil
 }
 
+func (r *Repository) DeletePlace(ctx context.Context, placeID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM placements WHERE id = $1", placeID)
+	return err
+}
+
 func (r *Repository) DeleteRank(ctx context.Context, rankID uuid.UUID) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM rankings WHERE id = $1", rankID)
 	return err
@@ -453,15 +550,15 @@ func (r *Repository) ListLegTeamsNotPlaced(ctx context.Context, leg Leg) ([]Team
 	return teams, nil
 }
 
-func (r *Repository) CreatePlacement(ctx context.Context, leg Leg, team Team, placement Placement) (uuid.UUID, error) {
+func (r *Repository) CreatePlacement(ctx context.Context, legID, teamID uuid.UUID, place Placement) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
 		"INSERT INTO placements (id, leg_id, team_id, place, winner, eliminated) VALUES (uuid_generate_v4(), $1, $2, $3, $4, $5) RETURNING id",
-		leg.ID,
-		team.ID,
-		placement.Place,
-		placement.Winner,
-		placement.Eliminated,
+		legID,
+		teamID,
+		place.Place,
+		place.Winner,
+		place.Eliminated,
 	)
 	if err := row.Err(); err != nil {
 		return uuid.Nil, err
@@ -762,7 +859,7 @@ func (r *Repository) GetSeasonLegTeamRankingsByPlayer(ctx context.Context, seaso
 			INNER JOIN player_legs AS pl ON pl.id = rankings.player_leg_id
 			INNER JOIN player_seasons AS ps ON ps.player_id = pl.player_id
 			INNER JOIN legs ON legs.id = pl.leg_id
-			INNER JOIN player_legs AS ppl ON ppl.leg_id = legs.id AND ppl.player_id = $2 AND ppl.revealed
+			INNER JOIN player_legs AS ppl ON ppl.leg_id = legs.id AND ppl.player_id = $2
 		WHERE legs.season_id = $1 AND legs.id = $3 AND NOT ps.view_only
 	`, seasonID, perspectivePlayerID, legID)
 	if err != nil {
@@ -821,7 +918,7 @@ func (r *Repository) GetNextRevealLeg(ctx context.Context, seasonID, playerID uu
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
 			LEFT JOIN player_seasons ON player_seasons.player_id = player_legs.player_id
-		WHERE legs.season_id = $1 AND ((player_legs.id IS NULL AND player_seasons.view_only) OR (NOT player_legs.revealed))
+		WHERE legs.season_id = $1 AND legs.finalized AND ((player_legs.id IS NULL AND player_seasons.view_only) OR (NOT player_legs.revealed))
 		ORDER BY legs.number ASC
 		LIMIT 1
 	`, seasonID, playerID)

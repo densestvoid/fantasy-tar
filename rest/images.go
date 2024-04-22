@@ -1,63 +1,105 @@
 package rest
 
 import (
-	"image"
-	"image/jpeg"
+	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/images"
+	tar "github.com/densestvoid/the-amazing-race-score-tracker"
+	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/image"
 )
 
-func NewImagesMux(repo *images.Repository) func(chi.Router) {
+var (
+	getImageTemplate    = tar.InitTemplate("seasons/components/image/get-image.html")
+	putImageTemplate    = tar.InitTemplate("seasons/components/image/put-image.html")
+	deleteImageTemplate = tar.InitTemplate("seasons/components/image/delete-image.html")
+)
+
+type TeamImageEndpoints struct {
+	seasonRepo    *season.Repository
+	imageProvider *image.S3Provider
+}
+
+func NewTeamImageEndpoints(imageProvider *image.S3Provider, seasonRepo *season.Repository) *TeamImageEndpoints {
+	return &TeamImageEndpoints{imageProvider: imageProvider, seasonRepo: seasonRepo}
+}
+
+func (e *TeamImageEndpoints) NewMux() func(chi.Router) {
 	return func(r chi.Router) {
-		r.Get("/{team-id}", func(w http.ResponseWriter, r *http.Request) {
-			teamID, err := uuid.Parse(chi.URLParam(r, "team-id"))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+		r.Route("/{team-id}/component", func(r chi.Router) {
+			r.Use(NewTeamMiddleware(*e.seasonRepo))
 
-			img, err := repo.Get(r.Context(), teamID)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-
-			w.Header().Add("Cache-Control", "max-age=360")
-			if err := jpeg.Encode(w, img, nil); err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+			r.Get("/put", e.GetImagePutComponent)
+			r.Get("/get", e.GetImageGetComponent)
+			r.Get("/delete", e.GetImageDeleteComponent)
 		})
+	}
+}
 
-		r.Post("/{team-id}", func(w http.ResponseWriter, r *http.Request) {
-			teamID, err := uuid.Parse(chi.URLParam(r, "team-id"))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+func (e *TeamImageEndpoints) GetImagePutComponent(w http.ResponseWriter, r *http.Request) {
+	team := r.Context().Value(TeamCtxKey{}).(season.Team)
 
-			file, _, err := r.FormFile("image")
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+	imageReq, err := e.imageProvider.WriteURL(r.Context(), team.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
-			img, _, err := image.Decode(file)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+	if err := putImageTemplate.Execute(w, map[string]any{
+		"Headers": imageReq.Header,
+		"URL":     imageReq.URL.String(),
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
 
-			if _, err := repo.Create(r.Context(), teamID, img); err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
+func (e *TeamImageEndpoints) GetImageGetComponent(w http.ResponseWriter, r *http.Request) {
+	team := r.Context().Value(TeamCtxKey{}).(season.Team)
 
-			w.WriteHeader(http.StatusOK)
-		})
+	imageReq, err := e.imageProvider.ReadURL(r.Context(), team.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	headersJSON, err := json.Marshal(imageReq.Header)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := getImageTemplate.Execute(w, map[string]any{
+		"Headers": string(headersJSON),
+		"URL":     imageReq.URL.String(),
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *TeamImageEndpoints) GetImageDeleteComponent(w http.ResponseWriter, r *http.Request) {
+	team := r.Context().Value(TeamCtxKey{}).(season.Team)
+
+	imageReq, err := e.imageProvider.DeleteURL(r.Context(), team.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	headersJSON, err := json.Marshal(imageReq.Header)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := deleteImageTemplate.Execute(w, map[string]any{
+		"Headers": string(headersJSON),
+		"URL":     imageReq.URL.String(),
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 }

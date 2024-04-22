@@ -15,6 +15,7 @@ import (
 var (
 	placementFormTemplate = tar.InitTemplate("seasons/leg-placement-form.html")
 	legTemplate           = InitSeasonTemplate("seasons/leg.html")
+	placeTemplate         = InitSeasonTemplate("seasons/place.html")
 	rankTemplate          = InitSeasonTemplate("seasons/rank.html")
 	legRanksTemplate      = InitSeasonTemplate("seasons/leg-ranks.html")
 )
@@ -24,25 +25,7 @@ type LegEndpoints struct {
 }
 
 func (e *LegEndpoints) GetSeasonLegEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
-	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
-	leg := r.Context().Value(LegCtxKey{}).(season.Leg)
-
-	teams, err := e.seasonRepo.ListLegTeamsNotPlaced(r.Context(), leg)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if err := legTemplate.Execute(w, map[string]interface{}{
-		"Session": s,
-		"Season":  seas,
-		"Leg":     leg,
-		"Teams":   teams,
-	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	http.Redirect(w, r, r.URL.JoinPath("places").String(), 303)
 }
 
 func (e *LegEndpoints) PostLegCreate(w http.ResponseWriter, r *http.Request) {
@@ -107,48 +90,6 @@ func (e *LegEndpoints) GetLegPlacementCreate(w http.ResponseWriter, r *http.Requ
 	}
 }
 
-func (e *LegEndpoints) PostLegPlacementCreate(w http.ResponseWriter, r *http.Request) {
-	l := r.Context().Value(LegCtxKey{}).(season.Leg)
-
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	teamID, err := uuid.Parse(r.PostFormValue("team-id"))
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	team, err := e.seasonRepo.GetTeam(r.Context(), teamID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	place, err := strconv.ParseInt(r.PostFormValue("place"), 10, 8)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	winner := r.PostFormValue("winner") == "on"
-	eliminated := r.PostFormValue("eliminated") == "on"
-
-	if _, err := e.seasonRepo.CreatePlacement(r.Context(), l, team, season.Placement{
-		Place:      int(place),
-		Winner:     winner,
-		Eliminated: eliminated,
-	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Add("HX-Trigger", "leg-update")
-	w.WriteHeader(http.StatusOK)
-}
-
 func (e *LegEndpoints) GetLegPlacementList(w http.ResponseWriter, r *http.Request) {
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -170,6 +111,119 @@ func (e *LegEndpoints) GetLegPlacementList(w http.ResponseWriter, r *http.Reques
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
+
+func (e *LegEndpoints) GetSeasonLegTeamPlacesEndpoint(w http.ResponseWriter, r *http.Request) {
+	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+	l := r.Context().Value(LegCtxKey{}).(season.Leg)
+
+	unplacedTeams, err := e.seasonRepo.ListUnplacedLegTeams(r.Context(), l)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	placedTeams, err := e.seasonRepo.ListPlacedLegTeams(r.Context(), l)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	usedPlaces := map[int]struct{}{}
+	for _, placedTeam := range placedTeams {
+		usedPlaces[placedTeam.Place] = struct{}{}
+	}
+
+	total := len(unplacedTeams) + len(placedTeams)
+	places := make([]int, 0, total)
+	for i := 1; i <= total; i++ {
+		if _, ok := usedPlaces[i]; ok {
+			continue
+		}
+		places = append(places, i)
+	}
+
+	if err := placeTemplate.Execute(w, map[string]interface{}{
+		"Session":       s,
+		"Season":        seas,
+		"Leg":           l,
+		"UnplacedTeams": unplacedTeams,
+		"PlacedTeams":   placedTeams,
+		"Places":        places,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *LegEndpoints) PostSeasonLegTeamPlacesEndpoint(w http.ResponseWriter, r *http.Request) {
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+	l := r.Context().Value(LegCtxKey{}).(season.Leg)
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	teamID, err := uuid.Parse(r.PostFormValue("team-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	place, err := strconv.ParseInt(r.PostFormValue("place"), 10, 8)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	winner := r.PostFormValue("winner") == "on"
+	eliminated := r.PostFormValue("eliminated") == "on"
+
+	if _, err := e.seasonRepo.CreatePlacement(r.Context(), l.ID, teamID, season.Placement{
+		Place:      int(place),
+		Winner:     winner,
+		Eliminated: eliminated,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, fmt.Sprintf("/seasons/%s/legs/%s/places", seas.ID, l.ID), http.StatusSeeOther)
+}
+
+func (e *LegEndpoints) DeleteSeasonLegTeamPlaceEndpoint(w http.ResponseWriter, r *http.Request) {
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+	l := r.Context().Value(LegCtxKey{}).(season.Leg)
+
+	placeID, err := uuid.Parse(chi.URLParam(r, "place-id"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := e.seasonRepo.DeletePlace(r.Context(), placeID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/%s/legs/%s/places", seas.ID, l.ID))
+	w.WriteHeader(200)
+}
+
+func (e *LegEndpoints) PostSeasonLegTeamPlacesFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
+	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+	l := r.Context().Value(LegCtxKey{}).(season.Leg)
+
+	if err := e.seasonRepo.FinalizeLeg(r.Context(), l.ID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/%s/players/%s", seas.ID, s.PlayerID))
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) GetSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -272,6 +326,7 @@ func (e *LegEndpoints) DeleteSeasonLegTeamRankEndpoint(w http.ResponseWriter, r 
 	}
 
 	w.Header().Add("HX-Redirect", fmt.Sprintf("/seasons/%s/legs/%s/ranks", seas.ID, l.ID))
+	w.WriteHeader(200)
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamRankingsFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -321,18 +376,6 @@ func (e *LegEndpoints) PostSeasonLegRevealEndpoint(w http.ResponseWriter, r *htt
 	}
 
 	http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
-}
-
-func (e *LegEndpoints) PostSeasonLegFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
-	l := r.Context().Value(LegCtxKey{}).(season.Leg)
-
-	if err := e.seasonRepo.FinalizeLeg(r.Context(), l.ID); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Add("HX-Redirect", r.Referer())
-	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) GetSeasonLegRanksEndpoint(w http.ResponseWriter, r *http.Request) {

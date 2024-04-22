@@ -2,13 +2,6 @@
 
 {{define "season-content"}}
     <h2 style="text-align: center;">Team {{.Team.String}}</h2>
-    <form hx-swap="none" hx-on::after-request="this.reset()" hx-post="/team-images/{{.Team.ID}}" enctype="multipart/form-data">
-        <fieldset>
-            <label>Image</label>
-            <input type="file" name="image" accept="image/*">
-            <input type="submit">
-        </fieldset>
-    </form>
-
-    <img src="/team-images/{{.Team.ID}}">
+    <div style="display: block;" hx-get="/team-image/{{.Team.ID}}/component/put" hx-trigger="load"></div>
+    <div style="display: block;" hx-get="/team-image/{{.Team.ID}}/component/get" hx-trigger="load"></div>
 {{end}}

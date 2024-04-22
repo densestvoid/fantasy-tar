@@ -13,7 +13,6 @@ import (
 	_ "github.com/lib/pq"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/images"
 	playerData "github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	seasonData "github.com/densestvoid/the-amazing-race-score-tracker/data/season"
 	sessionData "github.com/densestvoid/the-amazing-race-score-tracker/data/session"
@@ -24,8 +23,6 @@ import (
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/validation"
 )
-
-// var homeTemplate = tar.InitTemplate("base.html", "home.html")
 
 type Config struct {
 	DatabaseAddr     string
@@ -102,7 +99,12 @@ func main() {
 	userManager := user.NewManager(userRepo, playerRepo, &validation.EmailValidator{}, &validation.PasswordValidator{})
 
 	seasonRepo := seasonData.NewRepository(db)
-	imageRepo := images.NewRepository(config.ImageDirectory, db)
+
+	// imageRepo := imageData.NewPostgresRepository(db)
+	// imageStore := imageService.NewLocalStore(config.ImageDirectory)
+	// imageManager := imageService.NewManager(imageRepo, imageStore)
+	// teamImageRepo := teamData.NewSQLRepository(db)
+	// teamImageManager := teamService.NewImageManager(imageManager, teamImageRepo)
 
 	sessionRepo := sessionData.NewSQLRepository(db)
 	sessionManager := session.NewManager(sessionRepo, userRepo)
@@ -135,8 +137,8 @@ func main() {
 	// Handlers for `/seasons`
 	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, playerRepo))
 
-	// Handlers for `/team-images`
-	mux.Route("/team-images", rest.NewImagesMux(imageRepo))
+	// // Handlers for `/team-image`
+	// mux.Route("/team-image", rest.NewImagesMux(teamImageManager))
 
 	// Handler for `/components`
 	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, playerRepo)
@@ -147,9 +149,9 @@ func main() {
 	server := http.Server{
 		Addr:         ":80",
 		Handler:      loggedMux,
-		ReadTimeout:  time.Second * 5,
-		WriteTimeout: time.Second * 5,
-		IdleTimeout:  time.Second * 5,
+		ReadTimeout:  time.Second * 500,
+		WriteTimeout: time.Second * 500,
+		IdleTimeout:  time.Second * 500,
 	}
 
 	if err := server.ListenAndServe(); err != nil {

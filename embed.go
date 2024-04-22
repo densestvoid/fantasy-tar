@@ -10,6 +10,9 @@ import (
 	"github.com/google/uuid"
 )
 
+//go:embed migrations/*.sql
+var MigrationFiles embed.FS
+
 //go:embed assets/js/*.js assets/images/*
 var AssetFiles embed.FS
 

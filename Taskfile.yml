@@ -1,0 +1,47 @@
+version: "3"
+
+tasks:
+  plan:
+    cmds:
+      - task: build-all
+      - terraform plan
+    vars:
+      TFVARS:
+        sh: terraform workspace show
+
+  deploy:
+    cmds:
+      - task: build-all
+      - terraform apply
+    vars:
+      TFVARS:
+        sh: terraform workspace show
+
+  destroy:
+    cmds:
+      - terraform destroy
+
+  build-all:
+    cmds:
+      - task: build-lambda
+      - task: build-team-image-event-processor
+      - task: build-migrate
+
+  build-lambda:
+    dir: cmd/lambda
+    cmds:
+      - GOOS=linux GOARCH=amd64 go build -o bootstrap
+      - chmod +x bootstrap
+
+  build-team-image-event-processor:
+    dir: cmd/team-image-event-processor
+    cmds:
+      - GOOS=linux GOARCH=amd64 go build -o bootstrap
+      - chmod +x bootstrap
+
+  build-migrate:
+    dir: cmd/migration
+    cmds:
+      - GOOS=linux GOARCH=amd64 go build -o bootstrap
+      - chmod +x bootstrap
+

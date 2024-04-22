@@ -233,7 +233,7 @@ func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w h
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	leg := r.Context().Value(LegCtxKey{}).(season.Leg)
 
-	teams, err := e.seasonRepo.ListTeams(r.Context(), seas.ID)
+	teams, err := e.seasonRepo.ListTeamsForLeg(r.Context(), seas.ID, leg.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -315,8 +315,8 @@ func (e *SeasonEndpoints) PostPlayerSeasonPlayEndpoint(w http.ResponseWriter, r 
 }
 
 func (e *SeasonEndpoints) PostPlayerSeasonViewEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(LegCtxKey{}).(session.Session)
-	seas := r.Context().Value(LegCtxKey{}).(season.Season)
+	s := r.Context().Value(session.Session{}).(session.Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	if err := e.seasonRepo.CreatePlayerSeason(r.Context(), seas.ID, s.PlayerID, true); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
