@@ -16,7 +16,7 @@ func NewSQLRepository(db *sql.DB) *SQLRepository {
 }
 
 func (r *SQLRepository) CreateUser(ctx context.Context, email, hashedPassword string) (uuid.UUID, error) {
-	row := r.db.QueryRowContext(ctx, "INSERT INTO users (id, email, password) VALUES (uuid_generate_v4(), $1, $2) RETURNING id", email, hashedPassword)
+	row := r.db.QueryRowContext(ctx, "INSERT INTO users (id, email, password) VALUES (uuid_generate_v4(), LOWER($1), $2) RETURNING id", email, hashedPassword)
 	if err := row.Err(); err != nil {
 		return uuid.Nil, err
 	}
@@ -26,7 +26,7 @@ func (r *SQLRepository) CreateUser(ctx context.Context, email, hashedPassword st
 }
 
 func (r *SQLRepository) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT id, email, password FROM users WHERE id = $1", id)
+	row := r.db.QueryRowContext(ctx, "SELECT id, LOWER(email) as email, password FROM users WHERE id = $1", id)
 	if err := row.Err(); err != nil {
 		return User{}, err
 	}
@@ -36,7 +36,7 @@ func (r *SQLRepository) GetUserByID(ctx context.Context, id uuid.UUID) (User, er
 }
 
 func (r *SQLRepository) GetUserByEmail(ctx context.Context, email string) (User, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT id, email, password FROM users WHERE email = $1", email)
+	row := r.db.QueryRowContext(ctx, "SELECT id, LOWER(email) as email, password FROM users WHERE LOWER(email) = LOWER($1)", email)
 	if err := row.Err(); err != nil {
 		return User{}, err
 	}
@@ -46,7 +46,7 @@ func (r *SQLRepository) GetUserByEmail(ctx context.Context, email string) (User,
 }
 
 func (r *SQLRepository) UpdateUserEmail(ctx context.Context, userID uuid.UUID, email string) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE users SET email = $1 WHERE id = $2", email, userID)
+	_, err := r.db.ExecContext(ctx, "UPDATE users SET email = LOWER($1) WHERE id = $2", email, userID)
 	return err
 }
 
