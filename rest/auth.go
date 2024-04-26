@@ -98,7 +98,7 @@ func (e *AuthEndpoint) PostLogin(w http.ResponseWriter, r *http.Request) {
 		Name:     "SessionID",
 		Value:    sessionID.String(),
 		Path:     "/",
-		Expires:  time.Now().Add(time.Hour * 24 * 7), // Session expires in 1 week
+		Expires:  time.Now().Add(time.Hour * 24 * 8), // Session expires in 1 week and 1 day
 		SameSite: http.SameSiteLaxMode,
 	})
 	http.Redirect(w, r, "/", http.StatusSeeOther)

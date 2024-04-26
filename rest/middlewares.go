@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -35,6 +36,15 @@ func NewSessionMiddleware(manager *session.Manager) func(http.Handler) http.Hand
 				http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 				return
 			}
+
+			// Keep cookie alive
+			http.SetCookie(w, &http.Cookie{
+				Name:     "SessionID",
+				Value:    sessionID.String(),
+				Path:     "/",
+				Expires:  time.Now().Add(time.Hour * 24 * 8), // Session expires in 1 week and 1 day
+				SameSite: http.SameSiteLaxMode,
+			})
 
 			ctx := context.WithValue(r.Context(), SessionCtxKey{}, session)
 			next.ServeHTTP(w, r.WithContext(ctx))
