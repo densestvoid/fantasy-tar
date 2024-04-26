@@ -10,6 +10,7 @@ import (
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 )
 
 type SessionCtxKey struct{}
@@ -36,6 +37,29 @@ func NewSessionMiddleware(manager *session.Manager) func(http.Handler) http.Hand
 			}
 
 			ctx := context.WithValue(r.Context(), SessionCtxKey{}, session)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+type UserCtxKey struct{}
+
+func NewUserMiddleware(userRepo *user.Manager) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			userID, err := uuid.Parse(chi.URLParam(r, "user-id"))
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			user, err := userRepo.GetUserByID(r.Context(), userID)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), UserCtxKey{}, user)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

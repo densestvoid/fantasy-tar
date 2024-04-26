@@ -8,10 +8,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-var (
-// userTemplate = InitTemplate("user.html")
-)
-
 type PlayersEndpoints struct {
 	sessionMiddleware func(next http.Handler) http.Handler
 	playerManager     *player.Manager

@@ -57,6 +57,14 @@ func (m *Manager) CreateUser(ctx context.Context, name, email, password string) 
 	return userID, nil
 }
 
+func (m *Manager) ListUsers(ctx context.Context) ([]user.User, error) {
+	return m.userRepo.ListUsers(ctx)
+}
+
+func (m *Manager) ListRoles(ctx context.Context) ([]user.Role, error) {
+	return m.userRepo.ListRoles(ctx)
+}
+
 func (m *Manager) GetUserByID(ctx context.Context, userID uuid.UUID) (user.User, error) {
 	return m.userRepo.GetUserByID(ctx, userID)
 }
@@ -93,4 +101,20 @@ func (m *Manager) UpdateUserPassword(ctx context.Context, userID uuid.UUID, curr
 	}
 
 	return m.userRepo.UpdateUserPassword(ctx, userID, string(newPasswordHashed))
+}
+
+func (m *Manager) IsUserPermitted(ctx context.Context, userID uuid.UUID, permission user.Permission) (bool, error) {
+	return m.userRepo.IsUserPermitted(ctx, userID, permission)
+}
+
+func (m *Manager) SetUserRole(ctx context.Context, userID, roleID uuid.UUID) error {
+	if err := m.userRepo.DeleteUserRoles(ctx, userID); err != nil {
+		return err
+	}
+
+	if roleID == uuid.Nil {
+		return nil
+	}
+
+	return m.userRepo.AddUserRole(ctx, userID, roleID)
 }

@@ -77,8 +77,8 @@ func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.AP
 	mux.Route("/auth", authEndpoints.NewMux())
 
 	// Handlers for `/users`
-	userEndpoints := rest.NewUserEndpoints(sessionMiddleware, userManager)
-	mux.Route("/user", userEndpoints.NewMux())
+	userEndpoints := rest.NewUserEndpoints(sessionMiddleware, userManager, playerManager)
+	mux.Route("/users", userEndpoints.NewMux())
 
 	// Handlers for `/players`
 	playerEndpoints := rest.NewPlayerEndpoints(sessionMiddleware, playerManager)

@@ -4,26 +4,33 @@ import (
 	"net/http"
 
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/session"
+	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 )
 
 var (
-	userTemplate = InitSessionTemplate("user.html")
+	userTemplate        = InitSessionTemplate("user.html")
+	manageUsersTemplate = InitSessionTemplate("manage-users.html")
 )
 
 type UserEndpoints struct {
 	sessionMiddleware func(next http.Handler) http.Handler
 	userManager       *user.Manager
+	playerManager     *player.Manager
 }
 
 func NewUserEndpoints(
 	sessionMiddleware func(next http.Handler) http.Handler,
 	userManager *user.Manager,
+	playerManager *player.Manager,
 ) *UserEndpoints {
 	return &UserEndpoints{
 		sessionMiddleware: sessionMiddleware,
 		userManager:       userManager,
+		playerManager:     playerManager,
 	}
 }
 
@@ -31,22 +38,75 @@ func (e *UserEndpoints) NewMux() func(chi.Router) {
 	return func(r chi.Router) {
 		r.Use(e.sessionMiddleware)
 
-		r.Get("/", e.GetUser)
-		r.Patch("/email", e.PatchUserEmail)
-		r.Patch("/password", e.PatchUserPassword)
+		r.Get("/", e.GetManageUsersEndpoint)
+
+		r.Route("/{user-id}", func(r chi.Router) {
+			r.Use(NewUserMiddleware(e.userManager))
+
+			r.Get("/", e.GetUser)
+			r.Patch("/email", e.PatchUserEmail)
+			r.Patch("/password", e.PatchUserPassword)
+			r.Post("/role", e.PostRole)
+		})
 	}
 }
 
 func (e *UserEndpoints) GetUser(w http.ResponseWriter, r *http.Request) {
 	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	user := r.Context().Value(UserCtxKey{}).(userData.User)
 
-	user, err := e.userManager.GetUserByID(r.Context(), session.UserID)
+	if session.UserID != user.ID {
+		if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		} else if !permitted {
+			http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+			return
+		}
+	}
+
+	player, err := e.playerManager.GetPlayerWithUserID(r.Context(), user.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if err := userTemplate.Execute(w, user); err != nil {
+	if err := userTemplate.Execute(w, map[string]any{
+		"User":   user,
+		"Player": player,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *UserEndpoints) GetManageUsersEndpoint(w http.ResponseWriter, r *http.Request) {
+	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+
+	if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	} else if !permitted {
+		http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+		return
+	}
+
+	users, err := e.userManager.ListUsers(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	roles, err := e.userManager.ListRoles(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := manageUsersTemplate.Execute(w, map[string]any{
+		"Users": users,
+		"Roles": roles,
+	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -54,6 +114,17 @@ func (e *UserEndpoints) GetUser(w http.ResponseWriter, r *http.Request) {
 
 func (e *UserEndpoints) PatchUserEmail(w http.ResponseWriter, r *http.Request) {
 	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	user := r.Context().Value(UserCtxKey{}).(userData.User)
+
+	if session.UserID != user.ID {
+		if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		} else if !permitted {
+			http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+			return
+		}
+	}
 
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -62,7 +133,7 @@ func (e *UserEndpoints) PatchUserEmail(w http.ResponseWriter, r *http.Request) {
 
 	email := r.PostFormValue("email")
 
-	if err := e.userManager.UpdateUserEmail(r.Context(), session.UserID, email); err != nil {
+	if err := e.userManager.UpdateUserEmail(r.Context(), user.ID, email); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -72,6 +143,17 @@ func (e *UserEndpoints) PatchUserEmail(w http.ResponseWriter, r *http.Request) {
 
 func (e *UserEndpoints) PatchUserPassword(w http.ResponseWriter, r *http.Request) {
 	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	user := r.Context().Value(UserCtxKey{}).(userData.User)
+
+	if session.UserID != user.ID {
+		if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		} else if !permitted {
+			http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+			return
+		}
+	}
 
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -87,7 +169,37 @@ func (e *UserEndpoints) PatchUserPassword(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if err := e.userManager.UpdateUserPassword(r.Context(), session.UserID, currentPassword, newPassword); err != nil {
+	if err := e.userManager.UpdateUserPassword(r.Context(), user.ID, currentPassword, newPassword); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+func (e *UserEndpoints) PostRole(w http.ResponseWriter, r *http.Request) {
+	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	user := r.Context().Value(UserCtxKey{}).(userData.User)
+
+	if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	} else if !permitted {
+		http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	roleID, err := uuid.Parse(r.PostFormValue("role-id"))
+	if err != nil {
+		roleID = uuid.Nil
+	}
+
+	if err := e.userManager.SetUserRole(r.Context(), user.ID, roleID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

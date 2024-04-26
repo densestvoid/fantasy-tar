@@ -1,0 +1,36 @@
+{{template "base.html" .}}
+
+{{define "title"}}Users{{end}}
+
+{{define "authed-content"}}
+    <h1 style="display: block; width: 100%; text-align: center;">Manage Users</h1>
+
+    <table>
+        <thead>
+            <th>ID</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Actions</th>
+        </thead>
+        <tbody>
+        {{$roles := .Roles}}
+        {{range $user := .Users}}
+            <tr>
+                <td>{{$user.ID}}</td>
+                <td>{{$user.Email}}</td>
+                <td>
+                    <select name="role-id" hx-post="/users/{{$user.ID}}/role" hx-swap="none">
+                        <option value="" {{if not $user.Role.ID}}selected{{end}}>None</option>
+                        {{range $role := $roles}}
+                        <option value="{{$role.ID}}" {{if and ($user.Role) (eq $user.Role.ID $role.ID)}}selected{{end}}>{{$role.Name}}</option>
+                        {{end}}
+                    </select>
+                </td>
+                <td>
+                    <button><a href="/users/{{$user.ID}}">Edit</a></button>
+                </td>
+            </tr>
+        {{end}}
+        </tbody>
+    </table>
+{{end}}

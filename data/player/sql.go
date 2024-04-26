@@ -35,6 +35,16 @@ func (r *SQLRepository) GetPlayer(ctx context.Context, id uuid.UUID) (Player, er
 	return player, row.Scan(&player.ID, &player.UserID, &player.Name)
 }
 
+func (r *SQLRepository) GetPlayerWithUserID(ctx context.Context, id uuid.UUID) (Player, error) {
+	row := r.db.QueryRowContext(ctx, "SELECT id, user_id, name FROM players WHERE user_id = $1 LIMIT 1", id)
+	if err := row.Err(); err != nil {
+		return Player{}, err
+	}
+
+	var player Player
+	return player, row.Scan(&player.ID, &player.UserID, &player.Name)
+}
+
 func (r *SQLRepository) ListPlayers(ctx context.Context) ([]Player, error) {
 	rows, err := r.db.QueryContext(ctx, "SELECT id, name FROM players")
 	if err != nil {

@@ -3,9 +3,9 @@
 {{define "title"}}Home{{end}}
 
 {{define "authed-content"}}
-    <h1 style="display: block; width: 100%; text-align: center;">User Settings</h1>
+    <h1 style="display: block; width: 100%; text-align: center;">{{.Player.Name}} Settings</h1>
 
-    <form hx-patch="/user/email" hx-swap="none" hx-on::after-request="this.reset()">
+    <form hx-patch="/users/{{.User.ID}}/email" hx-swap="none" hx-on::after-request="this.reset()">
         <fieldset>
             <legend>Update email</legend>
 
@@ -16,7 +16,7 @@
         </fieldset>
     </form>
 
-    <form hx-patch="/user/password" hx-swap="none" hx-on::after-request="this.reset()">
+    <form hx-patch="/users/{{.User.ID}}/password" hx-swap="none" hx-on::after-request="this.reset()">
         <fieldset>
             <legend>Update password</legend>
 
@@ -33,7 +33,7 @@
         </fieldset>
     </form>
 
-    <form hx-patch="/player/name" hx-swap="none" hx-on::after-request="this.reset()">
+    <form hx-patch="/players/{{.User.ID}}/name" hx-swap="none" hx-on::after-request="this.reset()">
         <fieldset>
             <legend>Update display name</legend>
 

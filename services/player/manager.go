@@ -22,6 +22,10 @@ func (m *Manager) GetPlayer(ctx context.Context, playerID uuid.UUID) (player.Pla
 	return m.repo.GetPlayer(ctx, playerID)
 }
 
+func (m *Manager) GetPlayerWithUserID(ctx context.Context, userID uuid.UUID) (player.Player, error) {
+	return m.repo.GetPlayerWithUserID(ctx, userID)
+}
+
 func (m *Manager) UpdatePlayerName(ctx context.Context, playerID uuid.UUID, newName string) error {
 	return m.repo.UpdatePlayerName(ctx, playerID, newName)
 }

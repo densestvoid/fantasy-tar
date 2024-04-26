@@ -1,5 +1,5 @@
 <div>
-    <a href="/user"><button>{{.Player.Name}}</button></a>
+    <a href="/users/{{.Player.UserID}}"><button>{{.Player.Name}}</button></a>
     <form style="display: inline;" method="post" action="/auth/logout">
         <input type="submit" value="Logout">
     </form>
