@@ -7,6 +7,7 @@ cmd/server/psql
 
 # Build Artifacts
 *.tar.gz
+**bootstrap
 
 # Terraform
 .terraform
