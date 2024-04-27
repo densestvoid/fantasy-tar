@@ -10,13 +10,21 @@ import (
 
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
+	sessionData "github.com/densestvoid/the-amazing-race-score-tracker/data/session"
+	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 )
 
+type Session struct {
+	sessionData.Session
+	CanManageSeasons bool
+	CanManageUsers   bool
+}
+
 type SessionCtxKey struct{}
 
-func NewSessionMiddleware(manager *session.Manager) func(http.Handler) http.Handler {
+func NewSessionMiddleware(manager *session.Manager, userManager *user.Manager) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			sessionCookie, err := r.Cookie("SessionID")
@@ -33,7 +41,19 @@ func NewSessionMiddleware(manager *session.Manager) func(http.Handler) http.Hand
 
 			session, err := manager.GetSession(r.Context(), sessionID)
 			if err != nil {
-				http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			canManageSeasons, err := userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageSeasons)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			canManageUsers, err := userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
 
@@ -46,7 +66,11 @@ func NewSessionMiddleware(manager *session.Manager) func(http.Handler) http.Hand
 				SameSite: http.SameSiteLaxMode,
 			})
 
-			ctx := context.WithValue(r.Context(), SessionCtxKey{}, session)
+			ctx := context.WithValue(r.Context(), SessionCtxKey{}, Session{
+				Session:          session,
+				CanManageSeasons: canManageSeasons,
+				CanManageUsers:   canManageUsers,
+			})
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

@@ -17,7 +17,7 @@
             <a style="display: inline-block;" href="/seasons/{{$season.ID}}/legs/{{$LegToPredict}}/ranks"><button>Predict</button></a>
         {{end}}
         <a href="/seasons/{{$season.ID}}/teams"><button>Team Rankings</button></a>
-        <a href="/seasons/{{$season.ID}}/admin"><button>Admin</button></a>
+        {{if $session.CanManageSeasons}}<a href="/seasons/{{$season.ID}}/admin"><button>Admin</button></a>{{end}}
     </div>
 
     <div hx-get="/seasons/{{$season.ID}}/players/{{$session.PlayerID}}/components/outcomes" hx-trigger="load"></div>

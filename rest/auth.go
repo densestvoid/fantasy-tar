@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
-	dataSession "github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 )
@@ -156,7 +155,7 @@ func (e *AuthEndpoint) PostSignup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (e *AuthEndpoint) PostLogout(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(dataSession.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 
 	if err := e.sessionManager.DeleteSession(r.Context(), session.ID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -171,6 +170,3 @@ func (e *AuthEndpoint) PostLogout(w http.ResponseWriter, r *http.Request) {
 	})
 	http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 }
-
-// TODO: Admin enabled removed from session, create user roles
-// that grant access to admin controls

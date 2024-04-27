@@ -8,7 +8,8 @@ import (
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/session"
+	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 )
 
 var (
@@ -30,12 +31,21 @@ var (
 )
 
 type SeasonEndpoints struct {
-	seasonRepo season.Repository
-	playerRepo player.Repository
+	seasonRepo  season.Repository
+	userManager *user.Manager
+	playerRepo  player.Repository
+}
+
+func NewSeasonEndpoints(seasonRepo season.Repository, userManager *user.Manager, playerRepo player.Repository) *SeasonEndpoints {
+	return &SeasonEndpoints{
+		seasonRepo:  seasonRepo,
+		userManager: userManager,
+		playerRepo:  playerRepo,
+	}
 }
 
 func (e *SeasonEndpoints) GetSeasonsEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 
 	if err := seasonsTemplate.Execute(w, map[string]interface{}{"Session": s}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -100,7 +110,7 @@ func (e *SeasonEndpoints) GetSeasonsListEndpoint(w http.ResponseWriter, r *http.
 }
 
 func (e *SeasonEndpoints) GetSeasonEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	if ok, err := e.seasonRepo.PlayerSeasonInitialized(r.Context(), seas.ID, s.PlayerID); err != nil {
@@ -121,7 +131,7 @@ func (e *SeasonEndpoints) GetSeasonEndpoint(w http.ResponseWriter, r *http.Reque
 }
 
 func (e *SeasonEndpoints) GetSeasonLeaderboardEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	legToPredict, err := e.seasonRepo.GetNextPredictionLeg(r.Context(), seas.ID, s.PlayerID)
@@ -155,7 +165,7 @@ func (e *SeasonEndpoints) GetSeasonLeaderboardEndpoint(w http.ResponseWriter, r 
 }
 
 func (e *SeasonEndpoints) GetSeasonLeaderboardComponentEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	legs, err := e.seasonRepo.ListLegs(r.Context(), seas.ID)
@@ -181,7 +191,7 @@ func (e *SeasonEndpoints) GetSeasonLeaderboardComponentEndpoint(w http.ResponseW
 }
 
 func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	player := r.Context().Value(PlayerCtxKey{}).(player.Player)
 
@@ -229,7 +239,7 @@ func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWr
 }
 
 func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	leg := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -262,7 +272,7 @@ func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w h
 }
 
 func (e *SeasonEndpoints) GetSeasonPlayerEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	player := r.Context().Value(PlayerCtxKey{}).(player.Player)
 
@@ -290,8 +300,16 @@ func (e *SeasonEndpoints) GetSeasonPlayerEndpoint(w http.ResponseWriter, r *http
 }
 
 func (e *SeasonEndpoints) GetSeasonAdminEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+
+	if permitted, err := e.userManager.IsUserPermitted(r.Context(), s.UserID, userData.PermissionManageSeasons); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	} else if !permitted {
+		http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+		return
+	}
 
 	if err := seasonAdminTemplate.Execute(w, map[string]interface{}{
 		"Session": s,
@@ -303,7 +321,7 @@ func (e *SeasonEndpoints) GetSeasonAdminEndpoint(w http.ResponseWriter, r *http.
 }
 
 func (e *SeasonEndpoints) PostPlayerSeasonPlayEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	if err := e.seasonRepo.CreatePlayerSeason(r.Context(), seas.ID, s.PlayerID, false); err != nil {
@@ -315,7 +333,7 @@ func (e *SeasonEndpoints) PostPlayerSeasonPlayEndpoint(w http.ResponseWriter, r 
 }
 
 func (e *SeasonEndpoints) PostPlayerSeasonViewEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(session.Session{}).(session.Session)
+	s := r.Context().Value(Session{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	if err := e.seasonRepo.CreatePlayerSeason(r.Context(), seas.ID, s.PlayerID, true); err != nil {

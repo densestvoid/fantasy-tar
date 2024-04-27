@@ -7,7 +7,6 @@ import (
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 )
 
 var (
@@ -58,7 +57,7 @@ func (e *TeamEndpoints) GetTeamsList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (e *TeamEndpoints) GetSeasonTeamEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	team := r.Context().Value(TeamCtxKey{}).(season.Team)
 
@@ -73,7 +72,7 @@ func (e *TeamEndpoints) GetSeasonTeamEndpoint(w http.ResponseWriter, r *http.Req
 }
 
 func (e *TeamEndpoints) GetSeasonTeamsEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	if err := teamsTemplate.Execute(w, map[string]interface{}{
@@ -86,7 +85,7 @@ func (e *TeamEndpoints) GetSeasonTeamsEndpoint(w http.ResponseWriter, r *http.Re
 }
 
 func (e *TeamEndpoints) GetSeasonTeamRankingsByLegComponentsEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	teams, err := e.seasonRepo.ListTeams(r.Context(), seas.ID)
@@ -118,7 +117,7 @@ func (e *TeamEndpoints) GetSeasonTeamRankingsByLegComponentsEndpoint(w http.Resp
 }
 
 func (e *TeamEndpoints) GetSeasonTeamRankingsByPlayerComponentsEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	teams, err := e.seasonRepo.ListTeams(r.Context(), seas.ID)

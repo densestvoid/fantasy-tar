@@ -22,7 +22,7 @@ type Permission string
 
 const (
 	PermissionManageUsers   = "manage_users"
-	PermissionManageSeasons = "manage_seasonss"
+	PermissionManageSeasons = "manage_seasons"
 )
 
 type Repository interface {

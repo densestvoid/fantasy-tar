@@ -108,7 +108,7 @@ func main() {
 
 	sessionRepo := sessionData.NewSQLRepository(db)
 	sessionManager := session.NewManager(sessionRepo, userRepo)
-	sessionMiddleware := rest.NewSessionMiddleware(sessionManager)
+	sessionMiddleware := rest.NewSessionMiddleware(sessionManager, userManager)
 
 	mux := chi.NewMux()
 
@@ -135,13 +135,13 @@ func main() {
 	mux.Route("/player", playerEndpoints.NewMux())
 
 	// Handlers for `/seasons`
-	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, playerRepo))
+	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, userManager, playerRepo))
 
 	// // Handlers for `/team-image`
 	// mux.Route("/team-image", rest.NewImagesMux(teamImageManager))
 
 	// Handler for `/components`
-	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, playerRepo)
+	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, userManager, playerRepo)
 	mux.Route("/components", componentsEndpoints.NewMux())
 
 	loggedMux := middleware.Logger(mux)

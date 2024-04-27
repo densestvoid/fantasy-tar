@@ -47,7 +47,7 @@ var (
 
 	sessionRepo       = sessionData.NewSQLRepository(DB)
 	sessionManager    = session.NewManager(sessionRepo, userRepo)
-	sessionMiddleware = rest.NewSessionMiddleware(sessionManager)
+	sessionMiddleware = rest.NewSessionMiddleware(sessionManager, userManager)
 )
 
 func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
@@ -85,10 +85,10 @@ func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.AP
 	mux.Route("/player", playerEndpoints.NewMux())
 
 	// Handlers for `/seasons`
-	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, playerRepo))
+	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, userManager, playerRepo))
 
 	// Handler for `/components`
-	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, playerRepo)
+	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, userManager, playerRepo)
 	mux.Route("/components", componentsEndpoints.NewMux())
 
 	// Handlers for `/team-image`

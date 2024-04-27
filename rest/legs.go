@@ -7,14 +7,12 @@ import (
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
 
 var (
 	placementFormTemplate = tar.InitTemplate("seasons/leg-placement-form.html")
-	legTemplate           = InitSeasonTemplate("seasons/leg.html")
 	placeTemplate         = InitSeasonTemplate("seasons/place.html")
 	rankTemplate          = InitSeasonTemplate("seasons/rank.html")
 	legRanksTemplate      = InitSeasonTemplate("seasons/leg-ranks.html")
@@ -25,7 +23,7 @@ type LegEndpoints struct {
 }
 
 func (e *LegEndpoints) GetSeasonLegEndpoint(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, r.URL.JoinPath("places").String(), 303)
+	http.Redirect(w, r, r.URL.JoinPath("places").String(), http.StatusSeeOther)
 }
 
 func (e *LegEndpoints) PostLegCreate(w http.ResponseWriter, r *http.Request) {
@@ -114,7 +112,7 @@ func (e *LegEndpoints) GetLegPlacementList(w http.ResponseWriter, r *http.Reques
 }
 
 func (e *LegEndpoints) GetSeasonLegTeamPlacesEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -213,7 +211,7 @@ func (e *LegEndpoints) DeleteSeasonLegTeamPlaceEndpoint(w http.ResponseWriter, r
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamPlacesFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -227,7 +225,7 @@ func (e *LegEndpoints) PostSeasonLegTeamPlacesFinalizeEndpoint(w http.ResponseWr
 }
 
 func (e *LegEndpoints) GetSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -271,7 +269,7 @@ func (e *LegEndpoints) GetSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *h
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -330,7 +328,7 @@ func (e *LegEndpoints) DeleteSeasonLegTeamRankEndpoint(w http.ResponseWriter, r 
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamRankingsFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
@@ -352,7 +350,7 @@ func (e *LegEndpoints) PostSeasonLegTeamRankingsFinalizeEndpoint(w http.Response
 }
 
 func (e *LegEndpoints) PostSeasonLegRevealEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 
 	playerLeg, err := e.seasonRepo.GetPlayerLeg(r.Context(), s.PlayerID, l.ID)
@@ -379,7 +377,7 @@ func (e *LegEndpoints) PostSeasonLegRevealEndpoint(w http.ResponseWriter, r *htt
 }
 
 func (e *LegEndpoints) GetSeasonLegRanksEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(session.Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 	l := r.Context().Value(LegCtxKey{}).(season.Leg)
 

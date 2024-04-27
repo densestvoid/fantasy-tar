@@ -3,7 +3,6 @@ package rest
 import (
 	"net/http"
 
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
 	"github.com/go-chi/chi/v5"
 )
@@ -29,7 +28,7 @@ func (e *PlayersEndpoints) NewMux() func(chi.Router) {
 }
 
 func (e *PlayersEndpoints) PatchPlayerNameEndpoint(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

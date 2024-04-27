@@ -3,7 +3,6 @@ package rest
 import (
 	"net/http"
 
-	"github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
@@ -52,7 +51,7 @@ func (e *UserEndpoints) NewMux() func(chi.Router) {
 }
 
 func (e *UserEndpoints) GetUser(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 	user := r.Context().Value(UserCtxKey{}).(userData.User)
 
 	if session.UserID != user.ID {
@@ -81,7 +80,7 @@ func (e *UserEndpoints) GetUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (e *UserEndpoints) GetManageUsersEndpoint(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 
 	if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -113,7 +112,7 @@ func (e *UserEndpoints) GetManageUsersEndpoint(w http.ResponseWriter, r *http.Re
 }
 
 func (e *UserEndpoints) PatchUserEmail(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 	user := r.Context().Value(UserCtxKey{}).(userData.User)
 
 	if session.UserID != user.ID {
@@ -142,7 +141,7 @@ func (e *UserEndpoints) PatchUserEmail(w http.ResponseWriter, r *http.Request) {
 }
 
 func (e *UserEndpoints) PatchUserPassword(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 	user := r.Context().Value(UserCtxKey{}).(userData.User)
 
 	if session.UserID != user.ID {
@@ -178,7 +177,7 @@ func (e *UserEndpoints) PatchUserPassword(w http.ResponseWriter, r *http.Request
 }
 
 func (e *UserEndpoints) PostRole(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(session.Session)
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 	user := r.Context().Value(UserCtxKey{}).(userData.User)
 
 	if permitted, err := e.userManager.IsUserPermitted(r.Context(), session.UserID, userData.PermissionManageUsers); err != nil {

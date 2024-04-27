@@ -4,14 +4,15 @@ import (
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 	"github.com/go-chi/chi/v5"
 )
 
-func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository, playerRepo player.Repository) func(chi.Router) {
+func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository, userManager *user.Manager, playerRepo player.Repository) func(chi.Router) {
 	return func(r chi.Router) {
-		r.Use(NewSessionMiddleware(sessionManager))
+		r.Use(NewSessionMiddleware(sessionManager, userManager))
 
-		seasonEndpoints := SeasonEndpoints{seasonRepo: *seasonRepo, playerRepo: playerRepo}
+		seasonEndpoints := NewSeasonEndpoints(*seasonRepo, userManager, playerRepo)
 		legEndpoints := LegEndpoints{seasonRepo: *seasonRepo}
 		teamEndpoints := TeamEndpoints{seasonRepo: *seasonRepo, playerRepo: playerRepo}
 
