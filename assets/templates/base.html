@@ -2,8 +2,11 @@
 <html>
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 
+    <script src="https://unpkg.com/hyperscript.org@0.9.12"></script>
     <script src="/assets/js/htmx.min.js"></script>
     {{block "scripts" .}}{{end}}
+
+    {{block "css" .}}{{end}}
 
     <head>
         <title>{{template "title" .}}</title>
@@ -28,13 +31,6 @@
         }
 
         button, input[type=button], input[type=submit] {
-            background-color: red;
-            border-left: 10px solid yellow;
-            border-top: 0px solid yellow;
-            border-right: 10px solid yellow;
-            border-bottom: 0px solid yellow;
-
-            color: white;
         }
         
         th, td {
@@ -47,9 +43,18 @@
         .fixed-left {
             left: 0;
             position: sticky;
-            z-index: 1;
             border-right: 1px solid black;
         }
+
+        .season-btn {
+            width: 100%;
+            font-size: large;
+            background-color: black;
+            border-top: 2vh solid #ffcd1f;
+            border-bottom: 2vh solid #ffcd1f;
+            border-left: 0;
+            border-right: 0;
+            color: white;
+        }
     </style>
-    {{block "css" .}}{{end}}
 </html>

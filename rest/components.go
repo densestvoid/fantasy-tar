@@ -15,7 +15,7 @@ func InitComponentTemplate(filename string) *template.Template {
 	return tar.InitTemplate(filename)
 }
 
-var userButtonTemplate = InitComponentTemplate("components/user-button.html")
+var menuTemplate = InitComponentTemplate("components/menu.html")
 
 type ComponentEndpoints struct {
 	sessionManager *session.Manager
@@ -32,28 +32,24 @@ func NewComponentEndpoints(sessionManager *session.Manager, userManager *user.Ma
 }
 
 func (e *ComponentEndpoints) NewMux() func(chi.Router) {
-	return func(r chi.Router) {
-		r.Route("/user", func(r chi.Router) {
-			r.Use(NewSessionMiddleware(e.sessionManager, e.userManager))
+	sessionMiddleware := NewSessionMiddleware(e.sessionManager, e.userManager)
 
-			r.Get("/button", e.GetUserButton)
+	return func(r chi.Router) {
+		r.With(sessionMiddleware).Get("/menu", e.GetMenuComponent)
+
+		r.Route("/user", func(r chi.Router) {
+			r.Use(sessionMiddleware)
+
 		})
 	}
 }
 
-func (e *ComponentEndpoints) GetUserButton(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(Session)
+func (e *ComponentEndpoints) GetMenuComponent(w http.ResponseWriter, r *http.Request) {
+	session := r.Context().Value(SessionCtxKey{}).(Session)
 
-	player, err := e.playerRepo.GetPlayer(r.Context(), s.PlayerID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if err := userButtonTemplate.Execute(w, map[string]interface{}{
-		"Player": player,
+	if err := menuTemplate.Execute(w, map[string]any{
+		"Session": session,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
 	}
 }

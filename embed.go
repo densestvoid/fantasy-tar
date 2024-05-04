@@ -13,7 +13,7 @@ import (
 //go:embed migrations/*.sql
 var MigrationFiles embed.FS
 
-//go:embed assets/js/*.js assets/images/*
+//go:embed assets/css/*.css assets/images/* assets/js/*.js
 var AssetFiles embed.FS
 
 //go:embed assets/templates

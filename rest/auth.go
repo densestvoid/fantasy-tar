@@ -168,5 +168,6 @@ func (e *AuthEndpoint) PostLogout(w http.ResponseWriter, r *http.Request) {
 		Path:    "/",
 		Expires: time.Now(),
 	})
-	http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+	w.Header().Add("HX-Refresh", "true")
+	w.WriteHeader(200)
 }

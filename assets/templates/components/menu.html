@@ -1,0 +1,19 @@
+<nav id="menu">
+    <div id="menu-contents" class="menu-content-collapsed">
+        <div>
+            <button class="menu-item" hx-get="/seasons" hx-target="body">Seasons</button>
+        </div>
+        <div>
+            {{if .Session.CanManageUsers}}
+                <button class="menu-item" hx-get="/users" hx-target="body">Admin</button>
+                <hr class="menu-item-divider">
+            {{end}}
+            <button class="menu-item" hx-get="/users/{{.Session.UserID}}" hx-target="body">User</button>
+            <hr class="menu-item-divider">
+            <button class="menu-item" hx-post="/auth/logout" hx-swap="none">Logout</button>
+        </div>
+    </div>
+    <button id="more" class="more" script="on click toggle .menu-content-collapsed on #menu-contents">
+        <img src="/assets/images/marker.png" height="50px" style="vertical-align: middle;">
+    </button>
+</nav>
