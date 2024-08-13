@@ -3,44 +3,58 @@
 {{define "title"}}Home{{end}}
 
 {{define "authed-content"}}
-    <h1 style="display: block; width: 100%; text-align: center;">{{.Player.Name}} Settings</h1>
+    <h1 class="text-center m-2">{{.Player.Name}} Settings</h1>
 
-    <form hx-patch="/users/{{.User.ID}}/email" hx-swap="none" hx-on::after-request="this.reset()">
-        <fieldset>
-            <legend>Update email</legend>
+    <div class="card m-1">
+        <form hx-patch="/players/{{.User.ID}}/name" hx-swap="none" hx-on::after-request="this.reset()">
+            <div class="card-header">Update display name</div>
+            <div class="card-body">
+                <div class="form-floating">
+                    <input class="form-control" name="name" type="text" placeholder="name" value="{{.Player.Name}}">
+                    <label class="form-label">Name</label>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-primary" type="submit">Update</button>
+            </div>
+        </form>
+    </div>
 
-            <label style="display: block; text-align: left;">Email</label>
-            <input style="display: block;" name="email" type="email">
+    <div class="card m-1">
+        <form hx-patch="/users/{{.User.ID}}/email" hx-swap="none" hx-on::after-request="this.reset()">
+            <div class="card-header">Update email</div>
+            <div class="card-body">
+                <div class="form-floating">
+                    <input id="a" class="form-control" name="email" type="email" placeholder="email" value="{{.User.Email}}">
+                    <label for="after-request">Email</label>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-primary" type="submit">Update</button>
+            </div>
+        </form>
+    </div>
 
-            <input style="display: block;"  type="submit">
-        </fieldset>
-    </form>
-
-    <form hx-patch="/users/{{.User.ID}}/password" hx-swap="none" hx-on::after-request="this.reset()">
-        <fieldset>
-            <legend>Update password</legend>
-
-            <label style="display: block; text-align: left;">Current password</label>
-            <input style="display: block;" name="current-password" type="password">
-
-            <label style="display: block; text-align: left;">New password</label>
-            <input style="display: block;" name="new-password" type="password">
-
-            <label style="display: block; text-align: left;">Confirm new password</label>
-            <input style="display: block;" name="confirm-password" type="password">
-
-            <input style="display: block;" type="submit">
-        </fieldset>
-    </form>
-
-    <form hx-patch="/players/{{.User.ID}}/name" hx-swap="none" hx-on::after-request="this.reset()">
-        <fieldset>
-            <legend>Update display name</legend>
-
-            <label style="display: block; text-align: left;">Name</label>
-            <input style="display: block;" name="name" type="text">
-
-            <input style="display: block;"  type="submit">
-        </fieldset>
-    </form>
+    <div class="card m-1">
+        <form hx-patch="/users/{{.User.ID}}/password" hx-swap="none" hx-on::after-request="this.reset()">
+            <div class="card-header">Update password</div>
+            <div class="card-body">
+                <div class="form-floating">
+                    <input class="form-control" name="current-password" type="password">
+                    <label class="form-label">Current password</label>
+                </div>
+                <div class="form-floating">
+                    <input class="form-control" name="new-password" type="password">
+                    <label class="form-label">New password</label>
+                </div>
+                <div class="form-floating">
+                    <input class="form-control" name="confirm-password" type="password">
+                    <label class="form-label">Confirm new password</label>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-primary" type="submit">Update</button>
+            </div>
+        </form>
+    </div>
 {{end}}
