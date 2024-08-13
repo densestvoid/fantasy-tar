@@ -1,5 +1,7 @@
-<div style="display: grid; justify-content: center; align-content: center; gap: 10px; grid-template-columns: repeat(3, 1fr);">
-{{range .Seasons}}
-    <a href="/seasons/{{.ID}}"><button class="season-btn">Season {{.Number}}</button></a>
-{{end}}
+<div class="container text-center">
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 justify-content-center gap-auto">
+        {{range .Seasons}}
+            <a class="col align-self-center p-1" href="/seasons/{{.ID}}"><button class="btn btn-secondary w-100">Season {{.Number}}</button></a>
+        {{end}}
+    </div>
 </div>

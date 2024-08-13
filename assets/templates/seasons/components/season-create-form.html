@@ -1,9 +1,23 @@
-<form hx-post="/seasons/create" hx-swap="outerHTML">
-    <fieldset>
-        <legend>New Season</legend>
-
-        <label style="display: block; text-align: left;" for="season-number">Season Number</label>
-        <input style="display: block;"  id="season-number" name="season-number" type="text">
-        <input style="display: block;"  type="submit">
-    </fieldset>
-</form>
+<div class="">
+    <button type="button" class="btn btn-primary position-relative start-50 translate-middle-x my-1" data-bs-toggle="modal" data-bs-target="#editSeasonDialog">New</button>
+    <div class="modal" id="editSeasonDialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form hx-post="/seasons/create" hx-swap="none">
+                    <div class="modal-header">
+                        <h5 class="modal-title">New Season</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label style="display: block; text-align: left;" for="season-number">Season Number</label>
+                        <input style="display: block;" id="season-number" name="season-number" type="text">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" data-bs-dismiss="modal">Create</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

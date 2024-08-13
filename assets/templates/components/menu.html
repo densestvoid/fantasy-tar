@@ -1,19 +1,30 @@
-<nav id="menu">
-    <div id="menu-contents" class="menu-content-collapsed">
-        <div>
-            <button class="menu-item" hx-get="/seasons" hx-target="body">Seasons</button>
-        </div>
-        <div>
-            {{if .Session.CanManageUsers}}
-                <button class="menu-item" hx-get="/users" hx-target="body">Admin</button>
-                <hr class="menu-item-divider">
-            {{end}}
-            <button class="menu-item" hx-get="/users/{{.Session.UserID}}" hx-target="body">User</button>
-            <hr class="menu-item-divider">
-            <button class="menu-item" hx-post="/auth/logout" hx-swap="none">Logout</button>
+<nav class="navbar bg-body-tertiary sticky-top">
+    <div class="container-fluid">
+        <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <a class="navbar-brand" href="#">TARF</a>
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="offcanvasNavbarLabel">Menu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <hr class="w-auto m-2">
+            <div class="offcanvas-body">
+                <div class="d-flex flex-column align-items-start h-100">
+                    <div class="flex-grow-1 align-self-center w-75">
+                        <button class="btn btn-secondary w-100 my-2" hx-get="/seasons" hx-target="body">Seasons</button>
+                    </div>
+                    <hr class="align-self-center w-75">
+                    <div class="align-self-center w-75">
+                        <button class="btn btn-secondary w-100 my-2" hx-get="/users/{{.Session.UserID}}" hx-target="body">User</button>
+                        {{if .Session.CanManageUsers}}
+                            <button class="btn btn-warning w-100 my-2" hx-get="/users" hx-target="body">Admin</button>
+                        {{end}}
+                        <button class="btn btn-danger w-100 my-2" hx-post="/auth/logout" hx-swap="none">Logout</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-    <button id="more" class="more" script="on click toggle .menu-content-collapsed on #menu-contents">
-        <img src="/assets/images/marker.png" height="50px" style="vertical-align: middle;">
-    </button>
 </nav>

@@ -15,9 +15,8 @@ import (
 var (
 	seasonsListTemplate = tar.InitTemplate("seasons/seasons-list.html")
 
-	seasonsTemplate             = InitSessionTemplate("seasons/seasons.html")
-	seasonsCreateButtonTemplate = tar.InitTemplate("seasons/components/season-create-button.html")
-	seasonsCreateFormTemplate   = tar.InitTemplate("seasons/components/season-create-form.html")
+	seasonsTemplate           = InitSessionTemplate("seasons/seasons.html")
+	seasonsCreateFormTemplate = tar.InitTemplate("seasons/components/season-create-form.html")
 
 	seasonInitTemplate  = InitSeasonTemplate("seasons/init.html")
 	seasonTemplate      = InitSeasonTemplate("seasons/player.html")
@@ -53,13 +52,6 @@ func (e *SeasonEndpoints) GetSeasonsEndpoint(w http.ResponseWriter, r *http.Requ
 	}
 }
 
-func (e *SeasonEndpoints) GetSeasonCreateButtonEndpoint(w http.ResponseWriter, r *http.Request) {
-	if err := seasonsCreateButtonTemplate.Execute(w, nil); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-}
-
 func (e *SeasonEndpoints) GetSeasonCreateFormEndpoint(w http.ResponseWriter, r *http.Request) {
 	if err := seasonsCreateFormTemplate.Execute(w, nil); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -86,10 +78,6 @@ func (e *SeasonEndpoints) PostSeasonsCreateEndpoint(w http.ResponseWriter, r *ht
 	}
 
 	w.Header().Add("HX-Trigger", "season-update")
-	if err := seasonsCreateButtonTemplate.Execute(w, nil); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
 }
 
 func (e *SeasonEndpoints) GetSeasonsListEndpoint(w http.ResponseWriter, r *http.Request) {

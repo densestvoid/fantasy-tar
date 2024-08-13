@@ -5,10 +5,9 @@
         <img src="/assets/images/title.png" height="25%" width="25%">
     </div>
 
-    <div style="width: 100%; text-align: center; padding-bottom: 25px;">
-        <div hx-get="/seasons/create/button" hx-trigger="load" hx-swap="outerHTML"></div>
-    </div>
+    <div id="season-list" hx-get="/seasons/list" hx-trigger="load, season-update from:body"></div>
 
-    <div id="season-list" hx-get="/seasons/list" hx-trigger="load, season-update from:body">
-    </div>
+    {{if .Session.CanManageSeasons}}
+        <div hx-get="/seasons/create/form" hx-trigger="load" hx-swap="outerHTML"></div>
+    {{end}}
 {{end}}

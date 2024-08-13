@@ -18,7 +18,6 @@ func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository
 
 		r.Get("/", seasonEndpoints.GetSeasonsEndpoint)
 
-		r.Get("/create/button", seasonEndpoints.GetSeasonCreateButtonEndpoint)
 		r.Get("/create/form", seasonEndpoints.GetSeasonCreateFormEndpoint)
 		r.Post("/create", seasonEndpoints.PostSeasonsCreateEndpoint)
 
