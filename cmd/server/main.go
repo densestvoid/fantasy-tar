@@ -122,6 +122,11 @@ func main() {
 		http.FileServer(http.FS(tar.AssetFiles)),
 	))
 
+	// Handlers for favicons
+	mux.Handle("/*", middleware.SetHeader("Cache-Control", "max-age=86400")(
+		http.FileServer(http.FS(tar.FaviconFile)),
+	))
+
 	// Handler for `/auth``
 	authEndpoints := rest.NewAuthEndpoints(sessionMiddleware, userManager, sessionManager)
 	mux.Route("/auth", authEndpoints.NewMux())
@@ -147,7 +152,7 @@ func main() {
 	loggedMux := middleware.Logger(mux)
 
 	server := http.Server{
-		Addr:         ":80",
+		Addr:         ":8080",
 		Handler:      loggedMux,
 		ReadTimeout:  time.Second * 500,
 		WriteTimeout: time.Second * 500,

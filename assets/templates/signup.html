@@ -3,27 +3,41 @@
 {{define "title"}}Signup{{end}}
 
 {{define "unauthed-content"}}
-    <form style="padding-bottom: 20px;"  method="post" action="/auth/signup">
-        <div style="display: block;text-align: center;">
-            <h1 style="text-align: center;">Signup</h1>
-            <div>
-                <label for="signup-name" style="display: block; text-align: left;">Name:</label>
-                <input id="signup-name" name="name" type="text" style="display: block;">
+<div class="text-center">
+    <div class="m-2">
+        <form method="post" action="/auth/signup">
+            <div class="card">
+                <div class="card-header">
+                    Sign Up 
+                </div>
+                <div class="card-body">
+                    <div class="form-floating m-1">
+                        <input class="form-control" name="name" type="text" placeholder="placeholder">
+                        <label class="form-label">Name:</label>
+                    </div>
+                    <div class="form-floating m-1">
+                        <input class="form-control" name="email" type="email" placeholder="placeholder">
+                        <label class="form-label">Email:</label>
+                    </div>
+                    <div class="form-floating m-1">
+                        <input class="form-control" name="password" type="password" placeholder="placeholder">
+                        <label class="form-label">Password:</label>
+                    </div>
+                    <div class="form-floating m-1">
+                        <input class="form-control" name="password-confirmation" type="password" placeholder="placeholder">
+                        <label class="form-label">Confirm password:</label>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
             </div>
-            <div>
-                <label for="signup-email" style="display: block; text-align: left;">Email:</label>
-                <input id="signup-email" name="email" type="email" style="display: block;">
-            </div>
-            <div>
-                <label for="signup-password" style="display: block; text-align: left;">Password:</label>
-                <input id="signup-password" name="password" type="password" style="display: block;">
-            </div>
-            <div>
-                <label for="signup-password-confirmation" style="display: block; text-align: left;">Confirm password:</label>
-                <input id="signup-password-confirmation" name="password-confirmation" type="password" style="display: block;">
-            </div>
-            <input type="submit" value="Submit">
-        </div>
-    </form>
-    <a href="/auth/login"><button>Login</button></a>
+        </form>
+    </div>
+    <hr class="w-100">
+    <div class="text-center">
+        <p>Already have an account?</p>
+        <a href="/auth/login"><button class="btn btn-secondary">Login</button></a>
+    </div>
+</div>
 {{end}}

@@ -4,17 +4,29 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"path"
 	"strconv"
 
 	"github.com/google/uuid"
 )
 
+func Must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
+}
+
 //go:embed migrations/*.sql
 var MigrationFiles embed.FS
 
 //go:embed assets/images/* assets/js/*.js
 var AssetFiles embed.FS
+
+//go:embed assets/favicons/*
+var faviconFiles embed.FS
+var FaviconFile fs.FS = Must(fs.Sub(faviconFiles, "assets/favicons"))
 
 //go:embed assets/templates
 var templateFiles embed.FS
