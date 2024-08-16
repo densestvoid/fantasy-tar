@@ -1,8 +1,8 @@
 {{define "title"}}Seasons{{end}}
 
 {{define "authed-content"}}
-    <div style="width: 100%; text-align: center; padding-bottom: 25px;">
-        <img src="/assets/images/title.png" height="25%" width="25%">
+    <div class="p-3 text-center">
+        <img src="/assets/images/title.png" width="250px">
     </div>
 
     <div id="season-list" hx-get="/seasons/list" hx-trigger="load, season-update from:body"></div>
