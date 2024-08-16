@@ -3,19 +3,33 @@
 {{define "title"}}Login{{end}}
 
 {{define "unauthed-content"}}
-    <form style="padding-bottom: 20px;" method="post" action="/auth/login">
-        <div style="display: block;text-align: center;">
-            <h1 style="text-align: center;">Login</h1>
-            <div>
-                <label for="login-email" style=" display: block; text-align: left;">Email:</label>
-                <input id="login-email" name="email" type="email" style="display: block;">
+<div class="text-center">
+    <div class="m-2">
+        <form method="post" action="/auth/login">
+            <div class="card">
+                <div class="card-header">
+                    Login 
+                </div>
+                <div class="card-body">
+                    <div class="form-floating m-1">
+                        <input class="form-control" name="email" type="email" placeholder="placeholder">
+                        <label class="form-label">Email:</label>
+                    </div>
+                    <div class="form-floating m-1">
+                        <input class="form-control" name="password" type="password" placeholder="placeholder">
+                        <label class="form-label">Password:</label>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
             </div>
-            <div>
-                <label for="login-password" style="display: block; text-align: left;">Password:</label>
-                <input id="login-password" name="password" type="password" style="display: block;">
-            </div>
-            <input type="submit" value="Submit">
-        </div>
-    </form>
-    <a href="/auth/signup"><button>Signup</button></a>
+        </form>
+    </div>
+    <hr class="w-100">
+    <div class="text-center">
+        <p>Need to create an account?</p>
+        <a href="/auth/signup"><button class="btn btn-secondary">Signup</button></a>
+    </div>
+</div>
 {{end}}
