@@ -21,7 +21,7 @@ func Must[T any](value T, err error) T {
 //go:embed migrations/*.sql
 var MigrationFiles embed.FS
 
-//go:embed assets/images/* assets/js/*.js
+//go:embed assets/images/* assets/js/* assets/scss/*.css*
 var AssetFiles embed.FS
 
 //go:embed assets/favicons/*

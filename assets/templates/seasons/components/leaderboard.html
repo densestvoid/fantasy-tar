@@ -1,38 +1,43 @@
-<h2 style="font-size: larger; text-align: center; padding-bottom: 0px;">Players</h2>
-<div id="season-outcome" style="overflow-x: auto;">
-    <table style="width: 100%; padding: 0px 10px 25px 10px; border-spacing: 0;">
-        <thead>
-            <tr>
-                <th class="fixed-left" rowspan="2" style="padding: 0px 5px 0px 5px; border-bottom: 1px solid black;">Player</th>
-                {{range .Legs}}
-                    <th style="padding: 0px 5px 0px 5px; border-left: 1px solid black;">Leg {{.Number}}:</th>
+<div class="text-center m-1">
+    <h2>Players</h2>
+    <div class="mvh-75 overflow-auto border border-2 rounded p-0">
+        <table class="table table-striped table-bordered align-middle m-0">
+            <thead class="table-secondary position-sticky top-0 align-middle text-nowrap" style="z-index: 1">
+                <tr>
+                    <th class="table-primary position-sticky start-0">Player</th>
+                    {{range .Legs}}
+                        <th>
+                            <p class="m-0">Leg {{.Number}}:</p>
+                            <p class="m-0">{{.Locale}}</p>
+                        </th>
+                    {{end}}
+                    <th>
+                        <div>Score</div>
+                        <div>Total</div>
+                    </th>
+                </tr>
+                <tr>
+                    {{range .Legs}}
+                    {{end}}
+                </tr>
+            </thead>
+            <tbody>
+                {{$season := .Season}}
+                {{$legs := .Legs}}
+                {{range $player := .Players}}
+                <tr>
+                    <td class="table-secondary position-sticky start-0"><a href="/seasons/{{$season.ID}}/players/{{.PlayerID}}">{{.PlayerName}}</a></td>
+                    {{range $index, $leg := $legs}}
+                        {{if and (lt $index (len $player.Legs)) (index $player.Legs $index).Score}}
+                            <td>{{(printf "%.1f" (index $player.Legs $index).Score)}}</td>
+                        {{else}}
+                            <td>-</td>
+                        {{end}}
+                    {{end}}
+                    <td>{{printf "%.1f" .Total}}</td>
+                </tr>
                 {{end}}
-                <th rowspan="2" style="padding: 0px 5px 0px 5px; border-left: 1px solid black; border-bottom: 1px solid black;">
-                    <div>Score</div>
-                    <div>Total</div>
-                </th>
-            </tr>
-            <tr>
-                {{range .Legs}}
-                    <th style="border-left: 1px solid black; border-bottom: 1px solid black;">{{.Locale}}</th>
-                {{end}}
-            </tr>
-        </thead>
-
-        {{$season := .Season}}
-        {{$legs := .Legs}}
-        {{range $player := .Players}}
-        <tr>
-            <td class="fixed-left"><a href="/seasons/{{$season.ID}}/players/{{.PlayerID}}">{{.PlayerName}}</a></td>
-            {{range $index, $leg := $legs}}
-                {{if and (lt $index (len $player.Legs)) (index $player.Legs $index).Score}}
-                    <td style="text-align: center; border-left: 1px solid black;">{{(printf "%.1f" (index $player.Legs $index).Score)}}</td>
-                {{else}}
-                    <td style="text-align: center; border-left: 1px solid black;">-</td>
-                {{end}}
-            {{end}}
-            <td style="text-align: center; border-left: 1px solid black;">{{printf "%.1f" .Total}}</td>
-        </tr>
-        {{end}}
-    </table>
+            </tbody>
+        </table>
+    </div>
 </div>
