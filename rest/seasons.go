@@ -28,6 +28,7 @@ var (
 	legRankingsComponentTemplates   = tar.InitTemplate("seasons/components/leg-rankings.html")
 	teamRankingsComponentTemplates  = tar.InitTemplate("seasons/components/team-rankings.html")
 	scoringComponentTemplate        = tar.InitTemplate("seasons/components/scoring.html")
+	resultsComponentTemplate        = tar.InitTemplate("seasons/components/results.html")
 	legTeamRankingsByPlayerTemplate = tar.InitTemplate("seasons/components/leg-team-rankings-by-player.html")
 	adminLegsComponentsTemplate     = tar.InitTemplate("seasons/components/admin-legs.html")
 	adminTeamsComponentsTemplate    = tar.InitTemplate("seasons/components/admin-teams.html")
@@ -251,6 +252,39 @@ func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWr
 		"Rankings":   rankings,
 		"Placements": placements,
 		"Scores":     scores,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *SeasonEndpoints) GetSeasonResultsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
+	s := r.Context().Value(SessionCtxKey{}).(Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+
+	legs, err := e.seasonRepo.ListLegs(r.Context(), seas.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	teams, err := e.seasonRepo.ListTeamsWithPlacementAverage(r.Context(), seas.ID, s.PlayerID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	placements, err := e.seasonRepo.GetPlacementsWithPerspective(r.Context(), seas.ID, s.PlayerID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := resultsComponentTemplate.Execute(w, map[string]interface{}{
+		"Season":     seas,
+		"Legs":       legs,
+		"Teams":      teams,
+		"Placements": placements,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

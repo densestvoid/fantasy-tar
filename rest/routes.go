@@ -49,6 +49,7 @@ func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository
 				r.Get("/", seasonEndpoints.GetSeasonPlayerEndpoint)
 				r.Route("/components", func(r chi.Router) {
 					r.Get("/scoring", seasonEndpoints.GetSeasonPlacementsComponentEndpoint)
+					r.Get("/results", seasonEndpoints.GetSeasonResultsComponentEndpoint)
 				})
 			})
 

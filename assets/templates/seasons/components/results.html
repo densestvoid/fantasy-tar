@@ -1,0 +1,54 @@
+{{$season := .Season}}
+{{$legs := .Legs}}
+{{$teams := .Teams}}
+{{$placements := .Placements}}
+<div class="text-center m-2">
+    <h2>Results</h2>
+    <div id="season-outcome" class="mvh-75 overflow-auto border border-2 rounded p-0">
+        <table class="table table-striped table-bordered align-middle m-0">
+            <thead class="table-secondary position-sticky top-0 align-middle text-nowrap" style="z-index: 1">
+                <tr>
+                    <th rowspan="3" class="position-sticky start-0 table-primary">Teams</th>
+                    {{range .Legs}}
+                        <th rowspan="2">
+                            <a href="/seasons/{{$season.ID}}/legs/{{.ID}}/teams">
+                                <div>Leg {{.Number}}:</div>
+                                <div>{{.Locale}}</div>
+                            </a>
+                        </th>
+                    {{end}}
+                    <th rowspan="2">Summary</th>
+                </tr>
+                <tr></tr>
+                <tr>
+                    {{range .Legs}}
+                        <th>Place</th>
+                    {{end}}
+                    <th>
+                        <div>Place</div>
+                        <div>Average</div>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range $team := $teams}}
+                    <tr>
+                        <td class="table-secondary position-sticky start-0">
+                            <p class="m-0">{{.PartnerA}}</p>
+                            <p class="m-0">&</p>
+                            <p class="m-0">{{.PartnerB}}</p>
+                        </td>
+                        {{range $index, $leg := $legs}}
+                            {{if $placements.Exists $leg.ID $team.ID}}
+                                <td>{{$placements.Get $leg.ID $team.ID}}</td>
+                            {{else}}
+                                <td>-</td>
+                            {{end}}
+                        {{end}}
+                        <td>{{floatf .PlaceAverage}}</td>
+                    </tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</div>

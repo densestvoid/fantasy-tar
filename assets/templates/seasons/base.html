@@ -10,7 +10,7 @@
         <div class="btn-group" role="group" aria-label="Button group with nested dropdown">
             {{if not (isZeroUUID $legToReveal)}}
                 <button class="btn btn-primary" hx-post="/seasons/{{$season.ID}}/legs/{{$legToReveal}}/reveal" hx-swap="none">Reveal</button>
-            {{else if not (isZeroUUID $LegToPredict)}}
+            {{else if and (not (isZeroUUID $LegToPredict)) (not .ViewOnly)}}
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#predictDialog">Predict</button>
                 <div class="modal" id="predictDialog">
                     <div class="modal-dialog" hx-get="/seasons/{{$season.ID}}/legs/{{$LegToPredict}}/ranks" hx-trigger="load,ranking-update" hx-swap="innerHTML">
@@ -23,7 +23,11 @@
                     Table select
                 </button>
                 <ul hx-target="#season-content" hx-swap="innerHTML" class="dropdown-menu">
-                    <li hx-get="players/{{.Session.PlayerID}}/components/scoring" hx-trigger="load,click" class="dropdown-item">Scoring</li>
+                    {{if not .ViewOnly}}
+                        <li hx-get="players/{{.Session.PlayerID}}/components/scoring" hx-trigger="load,click" class="dropdown-item">Scoring</li>
+                    {{else}}
+                        <li hx-get="players/{{.Session.PlayerID}}/components/results" hx-trigger="load,click" class="dropdown-item">Results</li>
+                    {{end}}
                     <li hx-get="components/leaderboard" hx-trigger="click" class="dropdown-item">Leaderboard</li>
                     <li hx-get="components/leg-rankings" hx-trigger="click" class="dropdown-item">Leg Rankings</li>
                     <li hx-get="components/team-rankings" hx-trigger="click" class="dropdown-item">Team Rankings</li>
