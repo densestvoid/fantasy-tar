@@ -1,7 +1,39 @@
-{{define "nav"}}
-{{end}}
+{{define "title"}}Season {{.Season.Number}}{{end}}
 
 {{define "authed-content"}}
-    <h1 style="display: block; width: 100%; text-align: center;">Season {{.Season.Number}}</h1>
-    {{template "season-content" .}}
+    {{$session := .Session}}
+    {{$season := .Season}}
+    {{$LegToPredict := .LegToPredict}}
+    {{$legToReveal := .LegToReveal}}
+    <div class="dropdown text-center m-2">
+        <h2>Season {{.Season.Number}}</h2>
+        <div class="btn-group" role="group" aria-label="Button group with nested dropdown">
+            {{if not (isZeroUUID $legToReveal)}}
+                <button class="btn btn-primary" hx-post="/seasons/{{$season.ID}}/legs/{{$legToReveal}}/reveal" hx-swap="none">Reveal</button>
+            {{else if not (isZeroUUID $LegToPredict)}}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#predictDialog">Predict</button>
+                <div class="modal" id="predictDialog">
+                    <div class="modal-dialog" hx-get="/seasons/{{$season.ID}}/legs/{{$LegToPredict}}/ranks" hx-trigger="load,ranking-update" hx-swap="innerHTML">
+                    </div>
+                </div>
+            {{end}}
+          
+            <div class="btn-group" role="group">
+                <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Table select
+                </button>
+                <ul hx-target="#season-content" hx-swap="innerHTML" class="dropdown-menu">
+                    <li hx-get="players/{{.Session.PlayerID}}/components/scoring" hx-trigger="load,click" class="dropdown-item">Scoring</li>
+                    <li hx-get="components/leaderboard" hx-trigger="click" class="dropdown-item">Leaderboard</li>
+                    <li hx-get="components/leg-rankings" hx-trigger="click" class="dropdown-item">Leg Rankings</li>
+                    <li hx-get="components/team-rankings" hx-trigger="click" class="dropdown-item">Team Rankings</li>
+                </ul>
+            </div>
+
+            {{if .Session.CanManageUsers}}
+                <a class="btn btn-warning" href="admin/" >Admin</a>
+            {{end}}
+        </div>
+    </div>
+    <div id="season-content"></div>
 {{end}}

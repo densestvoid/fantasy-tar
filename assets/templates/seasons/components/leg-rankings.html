@@ -1,0 +1,11 @@
+<div class="text-center">
+    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        Leg
+    </button>
+    <ul hx-target="#leg-rank-content" hx-swap="innerHTML" class="dropdown-menu">
+        {{range $index, $leg := .Legs}}
+            <li hx-get="legs/{{$leg.ID}}/components/leg-team-rankings-by-player" hx-trigger="click,{{if eq $index 0}}load{{end}}" class="dropdown-item" {{if eq $index 0}}selected{{end}}>Leg {{$leg.Number}}: {{$leg.Locale}}</li>
+        {{end}}
+    </ul>
+    <div id="leg-rank-content"></div>
+</div>

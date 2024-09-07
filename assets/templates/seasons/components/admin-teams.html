@@ -1,0 +1,33 @@
+{{$season := .Season}}
+<h2>Teams</h2>
+<div class="overflow-auto m-2">
+    <table class="table table-striped text-nowrap">
+        <thead>
+            <th class="d-none d-sm-table-cell">ID</th>
+            <th>Partners</th>
+            <th>Actions</th>
+        </thead>
+        <tbody class="table-group-divider" hx-target="#modal-content" hx-swap="innerHTML">
+            {{range $team := .Teams}}
+                <tr>
+                    <td class="d-none d-sm-table-cell">{{$team.ID}}</td>
+                    <td>{{$team.String}}</td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modal" hx-get="team/{{$team.ID}}">Edit</button>
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal" hx-get="/seasons/{{$season.ID}}/teams/{{$team.ID}}/image" hx-trigger="click">Image</button>
+                        </div>
+                    </td>
+                </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal" hx-get="team" hx-target="#modal-content" hx-swap="innerHTML">New Team</button>
+
+<div id="modal" class="modal">
+    <div class="modal-dialog">
+        <div id="modal-content" class="modal-content"></div>
+    </div>
+</div>

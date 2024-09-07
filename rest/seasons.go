@@ -18,15 +18,19 @@ var (
 	seasonsTemplate           = InitSessionTemplate("seasons/seasons.html")
 	seasonsCreateFormTemplate = tar.InitTemplate("seasons/components/season-create-form.html")
 
-	seasonInitTemplate  = InitSeasonTemplate("seasons/init.html")
-	seasonTemplate      = InitSeasonTemplate("seasons/player.html")
-	seasonAdminTemplate = InitSeasonTemplate("seasons/admin.html")
-	leaderboardTemplate = InitSeasonTemplate("seasons/leaderboard.html")
+	seasonInitTemplate   = InitSeasonTemplate("seasons/init.html")
+	seasonPlayerTemplate = InitSeasonTemplate("seasons/player.html")
+	seasonAdminTemplate  = InitSeasonTemplate("seasons/admin.html")
+	baseTemplate         = InitSeasonTemplate("seasons/base.html")
 
 	// Components
 	leaderboardComponentTemplate    = tar.InitTemplate("seasons/components/leaderboard.html")
-	placementsComponentTemplate     = tar.InitTemplate("seasons/components/outcomes.html")
+	legRankingsComponentTemplates   = tar.InitTemplate("seasons/components/leg-rankings.html")
+	teamRankingsComponentTemplates  = tar.InitTemplate("seasons/components/team-rankings.html")
+	scoringComponentTemplate        = tar.InitTemplate("seasons/components/scoring.html")
 	legTeamRankingsByPlayerTemplate = tar.InitTemplate("seasons/components/leg-team-rankings-by-player.html")
+	adminLegsComponentsTemplate     = tar.InitTemplate("seasons/components/admin-legs.html")
+	adminTeamsComponentsTemplate    = tar.InitTemplate("seasons/components/admin-teams.html")
 )
 
 type SeasonEndpoints struct {
@@ -105,7 +109,7 @@ func (e *SeasonEndpoints) GetSeasonEndpoint(w http.ResponseWriter, r *http.Reque
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	} else if ok {
-		http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", seas.ID), http.StatusSeeOther)
+		e.GetSeasonBaseEndpoint(w, r)
 		return
 	}
 
@@ -118,7 +122,7 @@ func (e *SeasonEndpoints) GetSeasonEndpoint(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-func (e *SeasonEndpoints) GetSeasonLeaderboardEndpoint(w http.ResponseWriter, r *http.Request) {
+func (e *SeasonEndpoints) GetSeasonBaseEndpoint(w http.ResponseWriter, r *http.Request) {
 	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
@@ -140,7 +144,9 @@ func (e *SeasonEndpoints) GetSeasonLeaderboardEndpoint(w http.ResponseWriter, r 
 		return
 	}
 
-	if err := leaderboardTemplate.Execute(w, map[string]interface{}{
+	fmt.Println(legToReveal)
+
+	if err := baseTemplate.Execute(w, map[string]interface{}{
 		"Session":      s,
 		"Season":       seas,
 		"LegToPredict": legToPredict,
@@ -173,6 +179,31 @@ func (e *SeasonEndpoints) GetSeasonLeaderboardComponentEndpoint(w http.ResponseW
 		"Legs":    legs,
 		"Players": seasonPlayers,
 	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *SeasonEndpoints) GetSeasonLegRankingsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
+	s := r.Context().Value(SessionCtxKey{}).(Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+
+	legs, err := e.seasonRepo.ListRankedLegs(r.Context(), seas.ID, s.PlayerID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := legRankingsComponentTemplates.Execute(w, map[string]interface{}{
+		"Legs": legs,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *SeasonEndpoints) GetSeasonTeamRankingsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
+	if err := teamRankingsComponentTemplates.Execute(w, nil); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -213,7 +244,7 @@ func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWr
 		return
 	}
 
-	if err := placementsComponentTemplate.Execute(w, map[string]interface{}{
+	if err := scoringComponentTemplate.Execute(w, map[string]interface{}{
 		"Season":     seas,
 		"Legs":       legs,
 		"Teams":      teams,
@@ -253,6 +284,7 @@ func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w h
 		"Teams":    teams,
 		"Players":  players,
 		"Rankings": rankings,
+		"Leg":      leg,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -276,7 +308,7 @@ func (e *SeasonEndpoints) GetSeasonPlayerEndpoint(w http.ResponseWriter, r *http
 		return
 	}
 
-	if err := seasonTemplate.Execute(w, map[string]interface{}{
+	if err := seasonPlayerTemplate.Execute(w, map[string]interface{}{
 		"Season":       seas,
 		"Player":       player,
 		"LegToPredict": legToPredict,
@@ -308,6 +340,62 @@ func (e *SeasonEndpoints) GetSeasonAdminEndpoint(w http.ResponseWriter, r *http.
 	}
 }
 
+func (e *SeasonEndpoints) GetSeasonAdminLegComponentEndpoint(w http.ResponseWriter, r *http.Request) {
+	s := r.Context().Value(SessionCtxKey{}).(Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+
+	legs, err := e.seasonRepo.ListLegs(r.Context(), seas.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if permitted, err := e.userManager.IsUserPermitted(r.Context(), s.UserID, userData.PermissionManageSeasons); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	} else if !permitted {
+		http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+		return
+	}
+
+	if err := adminLegsComponentsTemplate.Execute(w, map[string]interface{}{
+		"Session": s,
+		"Season":  seas,
+		"Legs":    legs,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (e *SeasonEndpoints) GetSeasonAdminTeamComponentEndpoint(w http.ResponseWriter, r *http.Request) {
+	s := r.Context().Value(SessionCtxKey{}).(Session)
+	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
+
+	if permitted, err := e.userManager.IsUserPermitted(r.Context(), s.UserID, userData.PermissionManageSeasons); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	} else if !permitted {
+		http.Error(w, "You lack the permissions to manage users.", http.StatusUnauthorized)
+		return
+	}
+
+	teams, err := e.seasonRepo.ListTeams(r.Context(), seas.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	if err := adminTeamsComponentsTemplate.Execute(w, map[string]interface{}{
+		"Session": s,
+		"Season":  seas,
+		"Teams":   teams,
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
 func (e *SeasonEndpoints) PostPlayerSeasonPlayEndpoint(w http.ResponseWriter, r *http.Request) {
 	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
@@ -317,11 +405,12 @@ func (e *SeasonEndpoints) PostPlayerSeasonPlayEndpoint(w http.ResponseWriter, r 
 		return
 	}
 
-	http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", seas.ID), http.StatusSeeOther)
+	w.Header().Add("HX-Refresh", "true")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) PostPlayerSeasonViewEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(Session{}).(Session)
+	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
 	if err := e.seasonRepo.CreatePlayerSeason(r.Context(), seas.ID, s.PlayerID, true); err != nil {
@@ -329,5 +418,6 @@ func (e *SeasonEndpoints) PostPlayerSeasonViewEndpoint(w http.ResponseWriter, r 
 		return
 	}
 
-	http.Redirect(w, r, fmt.Sprintf("/seasons/%s/leaderboard", seas.ID), http.StatusSeeOther)
+	w.Header().Add("HX-Refresh", "true")
+	w.WriteHeader(http.StatusOK)
 }

@@ -42,13 +42,13 @@
             <div class="offcanvas-body">
                 <div class="d-flex flex-column align-items-start h-100">
                     <div class="flex-grow-1 align-self-center w-75">
-                        <button class="btn btn-secondary w-100 my-2" hx-get="/seasons" hx-target="body">Seasons</button>
+                        <a class="btn btn-secondary w-100 my-2" href="/seasons">Seasons</a>
                     </div>
                     <hr class="align-self-center w-75">
                     <div class="align-self-center w-75">
-                        <button class="btn btn-secondary w-100 my-2" hx-get="/users/{{.Session.UserID}}" hx-target="body">User</button>
+                        <a class="btn btn-secondary w-100 my-2" href="/users/{{.Session.UserID}}">User</a>
                         {{if .Session.CanManageUsers}}
-                            <button class="btn btn-warning w-100 my-2" hx-get="/users" hx-target="body">Admin</button>
+                            <a class="btn btn-warning w-100 my-2" href="/users">Admin</a>
                         {{end}}
                         <button class="btn btn-danger w-100 my-2" hx-post="/auth/logout" hx-swap="none">Logout</button>
                     </div>

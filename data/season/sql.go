@@ -213,6 +213,15 @@ func (r *Repository) CreateTeam(ctx context.Context, seasonID uuid.UUID, team Te
 	return id, row.Scan(&id)
 }
 
+func (r *Repository) UpdateTeam(ctx context.Context, teamID uuid.UUID, partnerA, partnerB string) error {
+	_, err := r.db.ExecContext(
+		ctx,
+		"UPDATE teams SET partner_a = $2, partner_b = $3 WHERE id = $1",
+		teamID, partnerA, partnerB,
+	)
+	return err
+}
+
 func (r *Repository) GetTeam(ctx context.Context, id uuid.UUID) (Team, error) {
 	row := r.db.QueryRowContext(ctx, "SELECT id, season_id, partner_a, partner_b FROM teams WHERE id = $1 LIMIT 1", id)
 	if err := row.Err(); err != nil {
@@ -362,6 +371,16 @@ func (r *Repository) CreateLeg(ctx context.Context, seasonID uuid.UUID, leg Leg)
 	return id, row.Scan(&id)
 }
 
+func (r *Repository) UpdateLeg(ctx context.Context, legID uuid.UUID, locale string) error {
+	_, err := r.db.ExecContext(
+		ctx,
+		"UPDATE legs SET locale = $2 WHERE id = $1",
+		legID,
+		locale,
+	)
+	return err
+}
+
 func (r *Repository) GetLeg(ctx context.Context, id uuid.UUID) (Leg, error) {
 	row := r.db.QueryRowContext(ctx, "SELECT id, season_id, number, locale, finalized FROM legs WHERE id = $1 LIMIT 1", id)
 	if err := row.Err(); err != nil {
@@ -374,6 +393,32 @@ func (r *Repository) GetLeg(ctx context.Context, id uuid.UUID) (Leg, error) {
 
 func (r *Repository) ListLegs(ctx context.Context, seasonID uuid.UUID) ([]Leg, error) {
 	rows, err := r.db.QueryContext(ctx, "SELECT id, number, locale FROM legs WHERE season_id = $1 ORDER BY number", seasonID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var legs []Leg
+	for rows.Next() {
+		var leg Leg
+		if err := rows.Scan(&leg.ID, &leg.Number, &leg.Locale); err != nil {
+			return nil, err
+		}
+		legs = append(legs, leg)
+	}
+
+	return legs, nil
+}
+
+func (r *Repository) ListRankedLegs(ctx context.Context, seasonID uuid.UUID, playerID uuid.UUID) ([]Leg, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT legs.id, legs.number, legs.locale
+		FROM legs
+			INNER JOIN player_legs pl ON pl.leg_id = legs.id
+		WHERE season_id = $1 and pl.player_id = $2 and pl.finalized
+		ORDER BY legs.number`,
+		seasonID, playerID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -421,13 +466,12 @@ func (r *Repository) ListUnplacedLegTeams(ctx context.Context, leg Leg) ([]Team,
 
 type PlacedTeam struct {
 	Team
-	PlaceID uuid.UUID
-	Place   int
+	Placement
 }
 
 func (r *Repository) ListPlacedLegTeams(ctx context.Context, leg Leg) ([]PlacedTeam, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT teams.id, partner_a, partner_b, placements.id, placements.place
+		SELECT teams.id, partner_a, partner_b, placements.id, placements.place, placements.winner, placements.eliminated
 		FROM teams
 			INNER JOIN placements ON teams.id = placements.team_id
 		WHERE season_id = $1 AND placements.leg_id = $2
@@ -441,7 +485,7 @@ func (r *Repository) ListPlacedLegTeams(ctx context.Context, leg Leg) ([]PlacedT
 	var teams []PlacedTeam
 	for rows.Next() {
 		var team PlacedTeam
-		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB, &team.PlaceID, &team.Place); err != nil {
+		if err := rows.Scan(&team.Team.ID, &team.PartnerA, &team.PartnerB, &team.Placement.ID, &team.Place, &team.Winner, &team.Eliminated); err != nil {
 			return nil, err
 		}
 		teams = append(teams, team)
@@ -917,7 +961,7 @@ func (r *Repository) GetNextRevealLeg(ctx context.Context, seasonID, playerID uu
 		SELECT legs.id
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
-			LEFT JOIN player_seasons ON player_seasons.player_id = player_legs.player_id
+			LEFT JOIN player_seasons ON player_seasons.player_id = $2
 		WHERE legs.season_id = $1 AND legs.finalized AND ((player_legs.id IS NULL AND player_seasons.view_only) OR (NOT player_legs.revealed))
 		ORDER BY legs.number ASC
 		LIMIT 1
@@ -941,7 +985,7 @@ func (r *Repository) GetNextPredictionLeg(ctx context.Context, seasonID, playerI
 		SELECT legs.id
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
-		WHERE legs.season_id = $1 AND player_legs.id IS NULL
+		WHERE legs.season_id = $1 AND player_legs.id IS NULL OR player_legs.finalized = false
 		ORDER BY legs.number ASC
 		LIMIT 1
 	`, seasonID, playerID)

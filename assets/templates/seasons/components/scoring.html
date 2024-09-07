@@ -5,7 +5,7 @@
 {{$placements := .Placements}}
 {{$scores := .Scores}}
 <div class="text-center m-2">
-    <h2>Outcomes</h2>
+    <h2>Scoring</h2>
     <div id="season-outcome" class="mvh-75 overflow-auto border border-2 rounded p-0">
         <table class="table table-striped table-bordered align-middle m-0">
             <thead class="table-secondary position-sticky top-0 align-middle text-nowrap" style="z-index: 1">
@@ -52,7 +52,7 @@
                         </td>
                         {{range $index, $leg := $legs}}
                             {{if $rankings.Exists $leg.ID $team.ID}}
-                                <td clas="position-relative">{{$rankings.Get $leg.ID $team.ID}}</td>
+                                <td>{{$rankings.Get $leg.ID $team.ID}}</td>
                             {{else}}
                                 <td>-</td>
                             {{end}}

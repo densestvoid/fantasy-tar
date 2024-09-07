@@ -1,0 +1,20 @@
+<form hx-on::after-request="this.reset()">
+    <div class="modal-header">
+        <h5 class="modal-title">Team</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" name="id" value="{{.Team.ID}}">
+        <div class="form-floating">
+            <input id="partnerA" class="form-control" name="partnerA" type="text" placeholder="Partner" value="{{.Team.PartnerA}}">
+            <label for="partnerA">Partner</label>
+        </div>
+        <div class="form-floating">
+            <input id="partnerB" class="form-control" name="partnerB" type="text" placeholder="Partner" value="{{.Team.PartnerB}}">
+            <label for="partnerB">Partner</label>
+        </div>
+    </div>
+    <div class="modal-footer text-center">
+        <button hx-put="/seasons/{{.Season.ID}}/teams" data-bs-dismiss="modal" class="btn btn-primary">Submit</button>
+    </div>
+</form>

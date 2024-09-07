@@ -1,0 +1,10 @@
+<div class="text-center">
+    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        Team Ranks
+    </button>
+    <ul hx-target="#team-rank-content" hx-swap="innerHTML" class="dropdown-menu">
+        <li hx-get="teams/components/ranks-by-player" hx-trigger="click,load" class="dropdown-item" selected>By Player</li>
+        <li hx-get="teams/components/ranks-by-leg" hx-trigger="click" class="dropdown-item">By Leg</li>
+    </ul>
+    <div id="team-rank-content"></div>
+</div>

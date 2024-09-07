@@ -1,16 +1,12 @@
 {{define "title"}}Season Init{{end}}
 
-{{define "season-content"}}
+{{define "authed-content"}}
     {{$season := .Season}}
-    <div id="body" style="display: grid; min-height: 100vh; align-content: center; justify-content: center;">
-        <div style="margin: auto; text-align: center;">
-            <h2>Play or view results?</h2>
-            <form method="post" action="/seasons/{{$season.ID}}/play">
-                <input type="submit" value="Play">
-            </form>
-            <form method="post" action="/seasons/{{$season.ID}}/view">
-                <input type="submit" value="View">
-            </form>
+    <div class="d-flex vh-75 justify-content-center align-items-center">
+        <div class="text-center">
+            <h2>Season {{.Season.Number}}</h2>
+            <button hx-post="/seasons/{{$season.ID}}/play" class="btn btn-primary">Play</button>
+            <button hx-post="/seasons/{{$season.ID}}/view" class="btn btn-secondary">View</button>
         </div>
     </div>
 {{end}}

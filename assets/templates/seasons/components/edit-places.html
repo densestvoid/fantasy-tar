@@ -1,0 +1,55 @@
+<div hx-get="/seasons/{{.Season.ID}}/legs/{{.Leg.ID}}/places" hx-trigger="place-update">
+    <div class="modal-header">
+        <h5 class="modal-title">Place Teams</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+        {{$season := .Season}}
+        {{$legID := .Leg.ID}}
+        {{if .Places}}
+            <form>
+                <div id="select-team-image"></div>
+                <div class="btn-group" role="group">
+                    <div class="btn-group" role="group">
+                        <select class="btn btn-secondary" name="team-id">
+                            {{range $index, $team := .UnplacedTeams}}
+                                <option hx-get="/team-image/{{$team.ID}}/component/get" hx-trigger="click" hx-target="#select-team-image" hx-swap="innerHTML" value="{{$team.ID}}">
+                                    {{$team.String}}
+                                </option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <select class="btn btn-secondary" name="place">
+                        {{range $index, $place := .Places}}
+                            <option value="{{$place}}">{{$place}}</option>
+                        {{end}}
+                    </select>
+                    <button hx-post="/seasons/{{$season.ID}}/legs/{{.Leg.ID}}/places" class="btn btn-primary">Submit</button>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input id="winner" class="form-check-input" name="winner" type="checkbox" placeholder="winner">
+                    <label for="winner" class="form-check-label">Winner</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input id="eliminated" class="form-check-input" name="eliminated" type="checkbox" placeholder="eliminated">
+                    <label for="eliminated" class="form-check-label">Eliminated</label>
+                </div>
+            </form>
+        {{end}}
+        
+        <div class="m-2">
+            {{range $index, $team := .PlacedTeams}}
+                <div class="card">
+                    <div class="d-flex justify-content-center align-items-center">
+                        <p class="m-0 px-2">{{$team.Place}}</p>
+                        <p class="flex-fill m-0">{{if $team.Eliminated}}<s>{{$team.String}}</s>{{else}}{{$team.String}}{{end}}</p>
+                        <button hx-delete="/seasons/{{$season.ID}}/legs/{{$legID}}/places/{{$team.Placement.ID}}" class="btn btn-danger"><i class="bi-x-square"></i></button>
+                    </div>
+                </div>
+            {{end}}
+        </div>
+    </div>
+    <div class="modal-footer text-center">
+        <button hx-post="/seasons/{{$season.ID}}/legs/{{$legID}}/places/finalize" data-bs-dismiss="modal" class="btn btn-primary" {{if .Places}}disabled{{end}}>Finalize</button>
+    </div>
+</div>
