@@ -46,7 +46,6 @@ func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository
 			r.Route("/players/{player-id}", func(r chi.Router) {
 				r.Use(NewPlayerMiddleware(playerRepo))
 
-				r.Get("/", seasonEndpoints.GetSeasonPlayerEndpoint)
 				r.Route("/components", func(r chi.Router) {
 					r.Get("/scoring", seasonEndpoints.GetSeasonPlacementsComponentEndpoint)
 					r.Get("/results", seasonEndpoints.GetSeasonResultsComponentEndpoint)
@@ -58,9 +57,6 @@ func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository
 
 				r.Route("/{leg-id}", func(r chi.Router) {
 					r.Use(NewLegMiddleware(*seasonRepo))
-
-					r.Get("/", legEndpoints.GetSeasonLegEndpoint)
-					r.Get("/teams", legEndpoints.GetSeasonLegRanksEndpoint)
 
 					r.Post("/reveal", legEndpoints.PostSeasonLegRevealEndpoint)
 
@@ -87,7 +83,6 @@ func NewSeasonMux(sessionManager *session.Manager, seasonRepo *season.Repository
 			})
 
 			r.Route("/teams", func(r chi.Router) {
-				r.Get("/", teamEndpoints.GetSeasonTeamsEndpoint)
 				r.Put("/", teamEndpoints.PutTeam)
 
 				r.With(NewTeamMiddleware(*seasonRepo)).Get("/{team-id}", teamEndpoints.GetSeasonTeamEndpoint)

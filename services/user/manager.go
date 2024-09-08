@@ -69,10 +69,6 @@ func (m *Manager) GetUserByID(ctx context.Context, userID uuid.UUID) (user.User,
 	return m.userRepo.GetUserByID(ctx, userID)
 }
 
-func (m *Manager) GetUserByEmail(ctx context.Context, email string) (user.User, error) {
-	return m.userRepo.GetUserByEmail(ctx, email)
-}
-
 func (m *Manager) UpdateUserEmail(ctx context.Context, userID uuid.UUID, email string) error {
 	if err := m.emailValidator.ValidateEmail(email); err != nil {
 		return err

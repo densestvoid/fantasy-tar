@@ -1,7 +1,6 @@
 package rest
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -18,10 +17,9 @@ var (
 	seasonsTemplate           = InitSessionTemplate("seasons/seasons.html")
 	seasonsCreateFormTemplate = tar.InitTemplate("seasons/components/season-create-form.html")
 
-	seasonInitTemplate   = InitSeasonTemplate("seasons/init.html")
-	seasonPlayerTemplate = InitSeasonTemplate("seasons/player.html")
-	seasonAdminTemplate  = InitSeasonTemplate("seasons/admin.html")
-	baseTemplate         = InitSeasonTemplate("seasons/base.html")
+	seasonInitTemplate  = InitSeasonTemplate("seasons/init.html")
+	seasonAdminTemplate = InitSeasonTemplate("seasons/admin.html")
+	baseTemplate        = InitSeasonTemplate("seasons/base.html")
 
 	// Components
 	leaderboardComponentTemplate    = tar.InitTemplate("seasons/components/leaderboard.html")
@@ -145,8 +143,6 @@ func (e *SeasonEndpoints) GetSeasonBaseEndpoint(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	fmt.Println(legToReveal)
-
 	if err := baseTemplate.Execute(w, map[string]interface{}{
 		"Session":      s,
 		"Season":       seas,
@@ -247,6 +243,7 @@ func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWr
 
 	if err := scoringComponentTemplate.Execute(w, map[string]interface{}{
 		"Season":     seas,
+		"Player":     player,
 		"Legs":       legs,
 		"Teams":      teams,
 		"Rankings":   rankings,
@@ -319,34 +316,6 @@ func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w h
 		"Players":  players,
 		"Rankings": rankings,
 		"Leg":      leg,
-	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-}
-
-func (e *SeasonEndpoints) GetSeasonPlayerEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(Session)
-	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
-	player := r.Context().Value(PlayerCtxKey{}).(player.Player)
-
-	legToPredict, err := e.seasonRepo.GetNextPredictionLeg(r.Context(), seas.ID, s.PlayerID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	legToReveal, err := e.seasonRepo.GetNextRevealLeg(r.Context(), seas.ID, s.PlayerID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if err := seasonPlayerTemplate.Execute(w, map[string]interface{}{
-		"Season":       seas,
-		"Player":       player,
-		"LegToPredict": legToPredict,
-		"LegToReveal":  legToReveal,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

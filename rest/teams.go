@@ -11,7 +11,6 @@ import (
 
 var (
 	teamTemplate                 = InitSeasonTemplate("seasons/team.html")
-	teamsTemplate                = InitSeasonTemplate("seasons/teams.html")
 	teamRankingsByLegTemplate    = tar.InitTemplate("seasons/components/team-ranks-by-leg.html")
 	teamRankingsByPlayerTemplate = tar.InitTemplate("seasons/components/team-ranks-by-player.html")
 	editTeamTemplate             = tar.InitTemplate("seasons/components/edit-team.html")
@@ -63,19 +62,6 @@ func (e *TeamEndpoints) GetSeasonTeamEndpoint(w http.ResponseWriter, r *http.Req
 		"Session": s,
 		"Season":  seas,
 		"Team":    team,
-	}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-}
-
-func (e *TeamEndpoints) GetSeasonTeamsEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(Session)
-	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
-
-	if err := teamsTemplate.Execute(w, map[string]interface{}{
-		"Session": s,
-		"Season":  seas,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

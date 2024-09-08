@@ -57,5 +57,3 @@ type List[T fmt.Stringer] struct {
 	Endpoint string
 	Items    []T
 }
-
-var ListTemplate = InitTemplate("list.html")

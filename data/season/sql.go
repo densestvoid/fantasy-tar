@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -618,25 +617,6 @@ func (r *Repository) DeleteRank(ctx context.Context, rankID uuid.UUID) error {
 	return err
 }
 
-func (r *Repository) ListLegTeamsNotPlaced(ctx context.Context, leg Leg) ([]Team, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT id, partner_a, partner_b FROM teams WHERE season_id = $1 AND id NOT IN (SELECT team_id FROM placements WHERE leg_id = $2 OR eliminated)", leg.SeasonID, leg.ID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var teams []Team
-	for rows.Next() {
-		var team Team
-		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB); err != nil {
-			return nil, err
-		}
-		teams = append(teams, team)
-	}
-
-	return teams, nil
-}
-
 func (r *Repository) CreatePlacement(ctx context.Context, legID, teamID uuid.UUID, place Placement) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
@@ -653,25 +633,6 @@ func (r *Repository) CreatePlacement(ctx context.Context, legID, teamID uuid.UUI
 
 	var id uuid.UUID
 	return id, row.Scan(&id)
-}
-
-func (r *Repository) ListPlacements(ctx context.Context, leg Leg) ([]ListedPlacement, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT placements.id, partner_a, partner_b, place, eliminated FROM placements INNER JOIN teams ON teams.id = placements.team_id WHERE leg_id = $1 ORDER BY place", leg.ID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var placements []ListedPlacement
-	for rows.Next() {
-		var placement ListedPlacement
-		if err := rows.Scan(&placement.ID, &placement.Team.PartnerA, &placement.Team.PartnerB, &placement.Place, &placement.Eliminated); err != nil {
-			return nil, err
-		}
-		placements = append(placements, placement)
-	}
-
-	return placements, nil
 }
 
 func (r *Repository) CreatePlayerLeg(ctx context.Context, playerID, legID uuid.UUID) (uuid.UUID, error) {
@@ -1004,7 +965,7 @@ func (r *Repository) GetNextRevealLeg(ctx context.Context, seasonID, playerID uu
 		SELECT legs.id
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
-			LEFT JOIN player_seasons ON player_seasons.player_id = $2
+			LEFT JOIN player_seasons ON player_seasons.player_id = $2 AND player_seasons.season_id = $1
 		WHERE legs.season_id = $1 AND legs.finalized AND ((player_legs.id IS NULL AND player_seasons.view_only) OR (NOT player_legs.revealed))
 		ORDER BY legs.number ASC
 		LIMIT 1
@@ -1020,8 +981,6 @@ func (r *Repository) GetNextRevealLeg(ctx context.Context, seasonID, playerID uu
 		return uuid.Nil, err
 	}
 
-	fmt.Println(legID)
-
 	return legID, nil
 }
 
@@ -1030,7 +989,7 @@ func (r *Repository) GetNextPredictionLeg(ctx context.Context, seasonID, playerI
 		SELECT legs.id
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
-		WHERE legs.season_id = $1 AND player_legs.id IS NULL OR player_legs.finalized = false
+		WHERE legs.season_id = $1 AND (player_legs.id IS NULL OR player_legs.finalized = false)
 		ORDER BY legs.number ASC
 		LIMIT 1
 	`, seasonID, playerID)
@@ -1063,18 +1022,4 @@ func (r *Repository) CreatePlayerSeason(ctx context.Context, seasonID, playerID 
 func (r *Repository) FinalizeLeg(ctx context.Context, legID uuid.UUID) error {
 	_, err := r.db.ExecContext(ctx, "UPDATE legs SET finalized = true WHERE id = $1", legID)
 	return err
-}
-
-func (r *Repository) GetLegFinalized(ctx context.Context, seasonID, legID, playerID uuid.UUID) (bool, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT player_legs.finalized FROM player_legs INNER JOIN legs ON legs.id = player_legs.leg_id WHERE legs.season_id = $1 AND legs.id = $2 AND player_legs.player_id = $3", seasonID, legID, playerID)
-	if err := row.Err(); err != nil {
-		return false, err
-	}
-
-	var revealed bool
-	if errors.Is(row.Scan(&revealed), sql.ErrNoRows) {
-		return false, nil
-	}
-
-	return revealed, nil
 }

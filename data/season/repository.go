@@ -71,13 +71,6 @@ type ListedPlacement struct {
 	Eliminated bool
 }
 
-func (p ListedPlacement) String() string {
-	if p.Eliminated {
-		return fmt.Sprintf("%d) %s - Eliminated", p.Place, p.Team)
-	}
-	return fmt.Sprintf("%d) %s", p.Place, p.Team)
-}
-
 type SeasonPlayer struct {
 	PlayerID   uuid.UUID
 	PlayerName string

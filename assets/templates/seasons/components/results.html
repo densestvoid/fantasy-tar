@@ -11,10 +11,8 @@
                     <th rowspan="3" class="position-sticky start-0 table-primary">Teams</th>
                     {{range .Legs}}
                         <th rowspan="2">
-                            <a href="/seasons/{{$season.ID}}/legs/{{.ID}}/teams">
-                                <div>Leg {{.Number}}:</div>
-                                <div>{{.Locale}}</div>
-                            </a>
+                            <div>Leg {{.Number}}:</div>
+                            <div>{{.Locale}}</div>
                         </th>
                     {{end}}
                     <th rowspan="2">Summary</th>

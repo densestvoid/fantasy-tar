@@ -5,7 +5,7 @@
 {{$placements := .Placements}}
 {{$scores := .Scores}}
 <div class="text-center m-2">
-    <h2>Scoring</h2>
+    <h2>{{.Player.Name}} Scoring</h2>
     <div id="season-outcome" class="mvh-75 overflow-auto border border-2 rounded p-0">
         <table class="table table-striped table-bordered align-middle m-0">
             <thead class="table-secondary position-sticky top-0 align-middle text-nowrap" style="z-index: 1">
@@ -13,10 +13,8 @@
                     <th rowspan="3" class="position-sticky start-0 table-primary">Teams</th>
                     {{range .Legs}}
                         <th colspan="3" rowspan="2">
-                            <a href="/seasons/{{$season.ID}}/legs/{{.ID}}/teams">
-                                <div>Leg {{.Number}}:</div>
-                                <div>{{.Locale}}</div>
-                            </a>
+                            <div>Leg {{.Number}}:</div>
+                            <div>{{.Locale}}</div>
                         </th>
                     {{end}}
                     <th colspan="3" rowspan="2">Summary</th>

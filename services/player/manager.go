@@ -18,10 +18,6 @@ func NewManager(repo player.Repository) *Manager {
 	}
 }
 
-func (m *Manager) GetPlayer(ctx context.Context, playerID uuid.UUID) (player.Player, error) {
-	return m.repo.GetPlayer(ctx, playerID)
-}
-
 func (m *Manager) GetPlayerWithUserID(ctx context.Context, userID uuid.UUID) (player.Player, error) {
 	return m.repo.GetPlayerWithUserID(ctx, userID)
 }
