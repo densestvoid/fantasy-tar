@@ -8,12 +8,12 @@
         {{$legID := .Leg.ID}}
         {{if .Ranks}}
             <form>
-                <div id="select-team-image"></div>
+                <div hx-post="/team-image/component/get" hx-trigger="load,change from:#team-select" hx-swap="innerHTML"></div>
                 <div class="btn-group" role="group">
                     <div class="btn-group" role="group">
-                        <select class="btn btn-secondary" name="team-id">
+                        <select id="team-select" class="btn btn-secondary" name="team-id">
                             {{range $index, $team := .UnrankedTeams}}
-                                <option hx-get="/team-image/{{$team.ID}}/component/get" hx-trigger="click" hx-target="#select-team-image" hx-swap="innerHTML" value="{{$team.ID}}">
+                                <option value="{{$team.ID}}">
                                     {{$team.String}}
                                 </option>
                             {{end}}

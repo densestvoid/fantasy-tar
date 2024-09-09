@@ -1,7 +1,15 @@
-{{define "title"}}Team{{end}}
-
-{{define "season-content"}}
-    <h2 style="text-align: center;">Team {{.Team.String}}</h2>
-    <div style="display: block;" hx-get="/team-image/{{.Team.ID}}/component/put" hx-trigger="load"></div>
-    <div style="display: block;" hx-get="/team-image/{{.Team.ID}}/component/get" hx-trigger="load"></div>
-{{end}}
+<div id="image-form" hx-get="/seasons/{{.Season.ID}}/teams/{{.Team.ID}}" hx-trigger="image-update">
+    <form>
+        <div class="modal-header">
+            <h5 class="modal-title">Team {{.Team.String}}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <div hx-get="/team-image/{{.Team.ID}}/component/get" hx-trigger="load"></div>
+            <div hx-get="/team-image/{{.Team.ID}}/component/put" hx-trigger="load"></div>
+        </div>
+        <div class="modal-footer text-center">
+            <button type="button" data-bs-dismiss="modal" class="btn btn-secondary">Close</button>
+        </div>
+    </form>
+</div>

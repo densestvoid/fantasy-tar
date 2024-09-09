@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	teamTemplate                 = InitSeasonTemplate("seasons/team.html")
+	teamTemplate                 = tar.InitTemplate("seasons/team.html")
 	teamRankingsByLegTemplate    = tar.InitTemplate("seasons/components/team-ranks-by-leg.html")
 	teamRankingsByPlayerTemplate = tar.InitTemplate("seasons/components/team-ranks-by-player.html")
 	editTeamTemplate             = tar.InitTemplate("seasons/components/edit-team.html")
@@ -31,6 +31,11 @@ func (e *TeamEndpoints) PutTeam(w http.ResponseWriter, r *http.Request) {
 
 	partnerA := r.PostFormValue("partnerA")
 	partnerB := r.PostFormValue("partnerB")
+	if partnerA == "" || partnerB == "" {
+		http.Error(w, "Both partners must be provided", http.StatusBadRequest)
+		return
+	}
+
 	teamID, err := uuid.Parse(r.PostFormValue("id"))
 	if err != nil || teamID == uuid.Nil {
 		// Leg doesn't exist yet, create it

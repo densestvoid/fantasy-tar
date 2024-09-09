@@ -13,11 +13,13 @@ import (
 	_ "github.com/lib/pq"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
+	imageData "github.com/densestvoid/the-amazing-race-score-tracker/data/image"
 	playerData "github.com/densestvoid/the-amazing-race-score-tracker/data/player"
 	seasonData "github.com/densestvoid/the-amazing-race-score-tracker/data/season"
 	sessionData "github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
 	"github.com/densestvoid/the-amazing-race-score-tracker/rest"
+	imageService "github.com/densestvoid/the-amazing-race-score-tracker/services/image"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
@@ -100,11 +102,8 @@ func main() {
 
 	seasonRepo := seasonData.NewRepository(db)
 
-	// imageRepo := imageData.NewPostgresRepository(db)
-	// imageStore := imageService.NewLocalStore(config.ImageDirectory)
-	// imageManager := imageService.NewManager(imageRepo, imageStore)
-	// teamImageRepo := teamData.NewSQLRepository(db)
-	// teamImageManager := teamService.NewImageManager(imageManager, teamImageRepo)
+	imageRepo := imageData.NewSQLRepository(db)
+	imageStore := imageService.NewLocalStore(config.ImageDirectory)
 
 	sessionRepo := sessionData.NewSQLRepository(db)
 	sessionManager := session.NewManager(sessionRepo, userRepo)
@@ -142,8 +141,13 @@ func main() {
 	// Handlers for `/seasons`
 	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, userManager, playerRepo))
 
-	// // Handlers for `/team-image`
-	// mux.Route("/team-image", rest.NewImagesMux(teamImageManager))
+	// Handlers for `/image`
+	imageEndpoints := rest.NewImageEndpoints(*seasonRepo, imageRepo, imageStore)
+	mux.Route("/image/{team-id}", imageEndpoints.NewMux())
+
+	// Handlers for `/team-image`
+	teamImageEndpoints := rest.NewTeamImageEndpoints(imageEndpoints, seasonRepo)
+	mux.Route("/team-image", teamImageEndpoints.NewMux())
 
 	// Handler for `/components`
 	componentsEndpoints := rest.NewComponentEndpoints(sessionManager, userManager, playerRepo)

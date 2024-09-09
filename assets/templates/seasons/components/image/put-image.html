@@ -1,8 +1,4 @@
-<fieldset>
-    <label>Image</label>
-    <input id="image-file" type="file" name="file" accept="image/jpeg">
-    <input type="submit" onclick="putImage()">
-</fieldset>
+<input id="image-file" class="form-control" type="file" name="file" accept="image/jpeg" onchange="putImage()">
 
 <script>
     function putImage() {
@@ -14,5 +10,7 @@
             method: 'PUT',
             body: image,
         });
+
+        htmx.trigger("#image-form", "image-update");
     }
 </script>

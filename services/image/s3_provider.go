@@ -10,6 +10,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+
+	imageData "github.com/densestvoid/the-amazing-race-score-tracker/data/image"
 )
 
 type S3Provider struct {
@@ -52,7 +54,7 @@ func (s *S3Provider) ReadURL(ctx context.Context, key fmt.Stringer) (*http.Reque
 		Key:    aws.String(key.String()),
 	}, s3.WithPresignExpires(s.expiration))
 	if err != nil {
-		return nil, err
+		return nil, imageData.ErrDoesNotExist
 	}
 	return s.presignedToHTTP(req)
 }

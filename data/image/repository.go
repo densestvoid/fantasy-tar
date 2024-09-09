@@ -2,9 +2,12 @@ package image
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 )
+
+var ErrDoesNotExist = errors.New("does not exist")
 
 type Repository interface {
 	Store(ctx context.Context, teamID uuid.UUID, key string) error
