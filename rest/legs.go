@@ -92,6 +92,8 @@ func (e *LegEndpoints) GetSeasonLegTeamPlacesEndpoint(w http.ResponseWriter, r *
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamPlacesEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -127,6 +129,7 @@ func (e *LegEndpoints) PostSeasonLegTeamPlacesEndpoint(w http.ResponseWriter, r 
 	}
 
 	w.Header().Add("HX-Trigger", "place-update")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) DeleteSeasonLegTeamPlaceEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -142,6 +145,7 @@ func (e *LegEndpoints) DeleteSeasonLegTeamPlaceEndpoint(w http.ResponseWriter, r
 	}
 
 	w.Header().Add("HX-Trigger", "place-update")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamPlacesFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -152,7 +156,7 @@ func (e *LegEndpoints) PostSeasonLegTeamPlacesFinalizeEndpoint(w http.ResponseWr
 		return
 	}
 
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) GetSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -197,6 +201,8 @@ func (e *LegEndpoints) GetSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *h
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +243,7 @@ func (e *LegEndpoints) PostSeasonLegTeamRanksEndpoint(w http.ResponseWriter, r *
 	}
 
 	w.Header().Add("HX-Trigger", "ranking-update")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) DeleteSeasonLegTeamRankEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -252,7 +259,7 @@ func (e *LegEndpoints) DeleteSeasonLegTeamRankEndpoint(w http.ResponseWriter, r 
 	}
 
 	w.Header().Add("HX-Trigger", "ranking-update")
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) PostSeasonLegTeamRankingsFinalizeEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -301,7 +308,7 @@ func (e *LegEndpoints) PostSeasonLegRevealEndpoint(w http.ResponseWriter, r *htt
 	}
 
 	w.Header().Add("HX-Refresh", "true")
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *LegEndpoints) GetSeasonEditLegEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -319,4 +326,6 @@ func (e *LegEndpoints) GetSeasonEditLegEndpoint(w http.ResponseWriter, r *http.R
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }

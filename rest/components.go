@@ -51,5 +51,8 @@ func (e *ComponentEndpoints) GetMenuComponent(w http.ResponseWriter, r *http.Req
 		"Session": session,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }

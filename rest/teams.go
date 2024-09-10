@@ -71,6 +71,8 @@ func (e *TeamEndpoints) GetSeasonTeamEndpoint(w http.ResponseWriter, r *http.Req
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *TeamEndpoints) GetSeasonTeamRankingsByLegComponentsEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -103,6 +105,8 @@ func (e *TeamEndpoints) GetSeasonTeamRankingsByLegComponentsEndpoint(w http.Resp
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *TeamEndpoints) GetSeasonTeamRankingsByPlayerComponentsEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -135,6 +139,8 @@ func (e *TeamEndpoints) GetSeasonTeamRankingsByPlayerComponentsEndpoint(w http.R
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *TeamEndpoints) GetSeasonEditTeamEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -152,4 +158,6 @@ func (e *TeamEndpoints) GetSeasonEditTeamEndpoint(w http.ResponseWriter, r *http
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }

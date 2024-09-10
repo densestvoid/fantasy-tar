@@ -77,6 +77,8 @@ func (e *UserEndpoints) GetUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *UserEndpoints) GetManageUsersEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -109,6 +111,8 @@ func (e *UserEndpoints) GetManageUsersEndpoint(w http.ResponseWriter, r *http.Re
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *UserEndpoints) PatchUserEmail(w http.ResponseWriter, r *http.Request) {

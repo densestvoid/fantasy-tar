@@ -53,6 +53,8 @@ func (e *SeasonEndpoints) GetSeasonsEndpoint(w http.ResponseWriter, r *http.Requ
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonCreateFormEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +62,8 @@ func (e *SeasonEndpoints) GetSeasonCreateFormEndpoint(w http.ResponseWriter, r *
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) PostSeasonsCreateEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -81,6 +85,7 @@ func (e *SeasonEndpoints) PostSeasonsCreateEndpoint(w http.ResponseWriter, r *ht
 	}
 
 	w.Header().Add("HX-Trigger", "season-update")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonsListEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +103,8 @@ func (e *SeasonEndpoints) GetSeasonsListEndpoint(w http.ResponseWriter, r *http.
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -119,6 +126,8 @@ func (e *SeasonEndpoints) GetSeasonEndpoint(w http.ResponseWriter, r *http.Reque
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonBaseEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -153,6 +162,8 @@ func (e *SeasonEndpoints) GetSeasonBaseEndpoint(w http.ResponseWriter, r *http.R
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonLeaderboardComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -179,6 +190,8 @@ func (e *SeasonEndpoints) GetSeasonLeaderboardComponentEndpoint(w http.ResponseW
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonLegRankingsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -197,6 +210,8 @@ func (e *SeasonEndpoints) GetSeasonLegRankingsComponentEndpoint(w http.ResponseW
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonTeamRankingsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -204,6 +219,8 @@ func (e *SeasonEndpoints) GetSeasonTeamRankingsComponentEndpoint(w http.Response
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -253,6 +270,8 @@ func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWr
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonResultsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -286,6 +305,8 @@ func (e *SeasonEndpoints) GetSeasonResultsComponentEndpoint(w http.ResponseWrite
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -320,6 +341,8 @@ func (e *SeasonEndpoints) GetSeasonLegTeamRankingsByPlayerComponentsEndpoint(w h
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonAdminEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -341,6 +364,8 @@ func (e *SeasonEndpoints) GetSeasonAdminEndpoint(w http.ResponseWriter, r *http.
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonAdminLegComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -369,6 +394,8 @@ func (e *SeasonEndpoints) GetSeasonAdminLegComponentEndpoint(w http.ResponseWrit
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) GetSeasonAdminTeamComponentEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -397,6 +424,8 @@ func (e *SeasonEndpoints) GetSeasonAdminTeamComponentEndpoint(w http.ResponseWri
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *SeasonEndpoints) PostPlayerSeasonPlayEndpoint(w http.ResponseWriter, r *http.Request) {

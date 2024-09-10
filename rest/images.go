@@ -183,6 +183,8 @@ func (e *TeamImageEndpoints) GetImagePutComponent(w http.ResponseWriter, r *http
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 func (e *TeamImageEndpoints) GetImageGetComponent(w http.ResponseWriter, r *http.Request) {
@@ -250,4 +252,6 @@ func (e *TeamImageEndpoints) GetImageDeleteComponent(w http.ResponseWriter, r *h
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	w.WriteHeader(http.StatusOK)
 }

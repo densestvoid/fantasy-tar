@@ -37,8 +37,9 @@ var (
 	DBPassword = utils.MustLookupEnv("DB_PASSWORD")
 	DB         = utils.MustConnectToDB(DBAddr, DBPort, DBUser, DBPassword)
 
-	playerRepo    = playerData.NewSQLRepository(DB)
-	playerManager = player.NewManager(playerRepo)
+	playerRepo       = playerData.NewSQLRepository(DB)
+	playerManager    = player.NewManager(playerRepo)
+	playerMiddleware = rest.NewPlayerMiddleware(playerRepo)
 
 	userRepo    = userData.NewSQLRepository(DB)
 	userManager = user.NewManager(userRepo, playerRepo, &validation.EmailValidator{}, &validation.PasswordValidator{})
@@ -72,6 +73,11 @@ func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.AP
 		http.FileServer(http.FS(tar.AssetFiles)),
 	))
 
+	// Handlers for favicons
+	mux.Handle("/*", middleware.SetHeader("Cache-Control", "max-age=86400")(
+		http.FileServer(http.FS(tar.FaviconFile)),
+	))
+
 	// Handler for `/auth``
 	authEndpoints := rest.NewAuthEndpoints(sessionMiddleware, userManager, sessionManager)
 	mux.Route("/auth", authEndpoints.NewMux())
@@ -81,7 +87,7 @@ func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.AP
 	mux.Route("/users", userEndpoints.NewMux())
 
 	// Handlers for `/players`
-	playerEndpoints := rest.NewPlayerEndpoints(sessionMiddleware, playerManager)
+	playerEndpoints := rest.NewPlayerEndpoints(sessionMiddleware, playerMiddleware, playerManager)
 	mux.Route("/player", playerEndpoints.NewMux())
 
 	// Handlers for `/seasons`

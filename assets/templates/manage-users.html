@@ -7,7 +7,7 @@
     <div class="overflow-auto">
         <table class="table table-striped text-nowrap">
             <thead>
-                <th class="d-none d-sm-block">ID</th>
+                <th class="d-none d-sm-table-cell">ID</th>
                 <th>Email</th>
                 <th>Role</th>
                 <th>Actions</th>
@@ -16,7 +16,7 @@
             {{$roles := .Roles}}
             {{range $user := .Users}}
                 <tr>
-                    <td class="d-none d-sm-block">{{$user.ID}}</td>
+                    <td class="d-none d-sm-table-cell">{{$user.ID}}</td>
                     <td>{{$user.Email}}</td>
                     <td>
                         <select class="form-select" name="role-id" hx-post="/users/{{$user.ID}}/role" hx-swap="none">

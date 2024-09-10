@@ -96,6 +96,7 @@ func main() {
 
 	playerRepo := playerData.NewSQLRepository(db)
 	playerManager := player.NewManager(playerRepo)
+	playerMiddleware := rest.NewPlayerMiddleware(playerRepo)
 
 	userRepo := userData.NewSQLRepository(db)
 	userManager := user.NewManager(userRepo, playerRepo, &validation.EmailValidator{}, &validation.PasswordValidator{})
@@ -135,8 +136,8 @@ func main() {
 	mux.Route("/users", userEndpoints.NewMux())
 
 	// Handlers for `/players`
-	playerEndpoints := rest.NewPlayerEndpoints(sessionMiddleware, playerManager)
-	mux.Route("/player", playerEndpoints.NewMux())
+	playerEndpoints := rest.NewPlayerEndpoints(sessionMiddleware, playerMiddleware, playerManager)
+	mux.Route("/players", playerEndpoints.NewMux())
 
 	// Handlers for `/seasons`
 	mux.Route("/seasons", rest.NewSeasonMux(sessionManager, seasonRepo, userManager, playerRepo))

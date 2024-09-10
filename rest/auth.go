@@ -169,5 +169,5 @@ func (e *AuthEndpoint) PostLogout(w http.ResponseWriter, r *http.Request) {
 		Expires: time.Now(),
 	})
 	w.Header().Add("HX-Refresh", "true")
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 }

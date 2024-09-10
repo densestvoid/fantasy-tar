@@ -3,18 +3,21 @@ package rest
 import (
 	"net/http"
 
-	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
+	playerData "github.com/densestvoid/the-amazing-race-score-tracker/data/player"
+	playerServices "github.com/densestvoid/the-amazing-race-score-tracker/services/player"
 	"github.com/go-chi/chi/v5"
 )
 
 type PlayersEndpoints struct {
 	sessionMiddleware func(next http.Handler) http.Handler
-	playerManager     *player.Manager
+	playerMiddleware  func(next http.Handler) http.Handler
+	playerManager     *playerServices.Manager
 }
 
-func NewPlayerEndpoints(sessionMiddleware func(next http.Handler) http.Handler, playerManager *player.Manager) *PlayersEndpoints {
+func NewPlayerEndpoints(sessionMiddleware func(next http.Handler) http.Handler, playerMiddleware func(next http.Handler) http.Handler, playerManager *playerServices.Manager) *PlayersEndpoints {
 	return &PlayersEndpoints{
 		sessionMiddleware: sessionMiddleware,
+		playerMiddleware:  playerMiddleware,
 		playerManager:     playerManager,
 	}
 }
@@ -23,12 +26,16 @@ func (e *PlayersEndpoints) NewMux() func(chi.Router) {
 	return func(r chi.Router) {
 		r.Use(e.sessionMiddleware)
 
-		r.Patch("/name", e.PatchPlayerNameEndpoint)
+		r.Route("/{player-id}", func(r chi.Router) {
+			r.Use(e.playerMiddleware)
+
+			r.Patch("/name", e.PatchPlayerNameEndpoint)
+		})
 	}
 }
 
 func (e *PlayersEndpoints) PatchPlayerNameEndpoint(w http.ResponseWriter, r *http.Request) {
-	session := r.Context().Value(SessionCtxKey{}).(Session)
+	player := r.Context().Value(PlayerCtxKey{}).(playerData.Player)
 
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -37,7 +44,7 @@ func (e *PlayersEndpoints) PatchPlayerNameEndpoint(w http.ResponseWriter, r *htt
 
 	name := r.PostFormValue("name")
 
-	if err := e.playerManager.UpdatePlayerName(r.Context(), session.PlayerID, name); err != nil {
+	if err := e.playerManager.UpdatePlayerName(r.Context(), player.ID, name); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

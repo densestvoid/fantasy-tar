@@ -8,7 +8,7 @@
             <h1 class="m-2">{{.Player.Name}} Settings</h1>
         
             <div class="card m-1">
-                <form hx-patch="/players/{{.User.ID}}/name" hx-swap="none" hx-on::after-request="this.reset()">
+                <form hx-patch="/players/{{.Player.ID}}/name" hx-swap="none" hx-on::after-request="this.reset()">
                     <div class="card-header">Update display name</div>
                     <div class="card-body">
                         <div class="form-floating">
