@@ -195,10 +195,9 @@ func (e *SeasonEndpoints) GetSeasonLeaderboardComponentEndpoint(w http.ResponseW
 }
 
 func (e *SeasonEndpoints) GetSeasonLegRankingsComponentEndpoint(w http.ResponseWriter, r *http.Request) {
-	s := r.Context().Value(SessionCtxKey{}).(Session)
 	seas := r.Context().Value(SeasonCtxKey{}).(season.Season)
 
-	legs, err := e.seasonRepo.ListRankedLegs(r.Context(), seas.ID, s.PlayerID)
+	legs, err := e.seasonRepo.ListLegs(r.Context(), seas.ID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

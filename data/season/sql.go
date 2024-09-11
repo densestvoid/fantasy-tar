@@ -243,25 +243,15 @@ func (r *Repository) GetSeasonTeams(ctx context.Context, seasonID, perspectivePl
 			COALESCE(AVG(placements.place), 0) AS place_avg,
 			COALESCE(SUM(team_leg_scores.score), 0) AS score_total
 		FROM teams
-			INNER JOIN placements ON placements.team_id = teams.id
-			INNER JOIN (
+			LEFT JOIN placements ON placements.team_id = teams.id
+			LEFT JOIN (
 				SELECT pl.leg_id, rankings.team_id, rankings.rank
 				FROM rankings
 					INNER JOIN player_legs AS pl ON pl.id = rankings.player_leg_id
 					INNER JOIN legs ON legs.id = pl.leg_id
 				WHERE legs.season_id = $1 AND pl.player_id = $2
 			) AS rankings ON rankings.leg_id = placements.leg_id AND rankings.team_id = placements.team_id
-			INNER JOIN (
-				SELECT legs.*, COUNT(placements.id) AS count
-				FROM legs
-					INNER JOIN placements ON placements.leg_id = legs.id
-					INNER JOIN seasons ON seasons.id = legs.season_id
-					INNER JOIN player_seasons ON player_seasons.season_id = seasons.id
-					INNER JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = player_seasons.player_id
-				WHERE seasons.id = $1 AND player_seasons.player_id = $2 AND player_legs.revealed
-				GROUP BY legs.id
-			) AS legs ON legs.id = placements.leg_id
-			INNER JOIN (
+			LEFT JOIN (
 				SELECT
 					l.id,
 					r.team_id,
@@ -434,33 +424,6 @@ func (r *Repository) GetLeg(ctx context.Context, id uuid.UUID) (Leg, error) {
 
 func (r *Repository) ListLegs(ctx context.Context, seasonID uuid.UUID) ([]Leg, error) {
 	rows, err := r.db.QueryContext(ctx, "SELECT id, number, locale FROM legs WHERE season_id = $1 ORDER BY number", seasonID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var legs []Leg
-	for rows.Next() {
-		var leg Leg
-		if err := rows.Scan(&leg.ID, &leg.Number, &leg.Locale); err != nil {
-			return nil, err
-		}
-		legs = append(legs, leg)
-	}
-
-	return legs, nil
-}
-
-func (r *Repository) ListRankedLegs(ctx context.Context, seasonID uuid.UUID, playerID uuid.UUID) ([]Leg, error) {
-	rows, err := r.db.QueryContext(ctx, `
-		SELECT legs.id, legs.number, legs.locale
-		FROM legs
-			INNER JOIN player_seasons ps ON ps.season_id = legs.season_id AND ps.player_id = $2
-			LEFT JOIN player_legs pl ON pl.leg_id = legs.id
-		WHERE legs.season_id = $1 and ps.player_id = $2 and (pl.finalized or ps.view_only and pl.revealed)
-		ORDER BY legs.number`,
-		seasonID, playerID,
-	)
 	if err != nil {
 		return nil, err
 	}
@@ -840,7 +803,7 @@ func (r *Repository) GetSeasonTeamRankingsByLeg(ctx context.Context, seasonID, p
 		FROM rankings
 			INNER JOIN player_legs AS pl ON pl.id = rankings.player_leg_id
 			INNER JOIN legs ON legs.id = pl.leg_id
-			INNER JOIN player_legs AS ppl ON ppl.leg_id = legs.id AND ppl.player_id = $2 AND ppl.revealed
+			INNER JOIN player_legs AS ppl ON ppl.leg_id = legs.id AND ppl.player_id = $2 AND ppl.finalized
 		WHERE legs.season_id = $1
 		GROUP BY legs.id, rankings.team_id
 	`, seasonID, perspectivePlayerID)
@@ -873,7 +836,7 @@ func (r *Repository) GetSeasonTeamRankingsByPlayer(ctx context.Context, seasonID
 		FROM rankings
 			INNER JOIN player_legs AS pl ON pl.id = rankings.player_leg_id
 			INNER JOIN legs ON legs.id = pl.leg_id
-			INNER JOIN player_legs AS ppl ON ppl.leg_id = legs.id AND ppl.player_id = $2 AND ppl.revealed
+			INNER JOIN player_legs AS ppl ON ppl.leg_id = legs.id AND ppl.player_id = $2 AND ppl.finalized
 		WHERE legs.season_id = $1
 		GROUP BY pl.player_id, rankings.team_id
 	`, seasonID, perspectivePlayerID)

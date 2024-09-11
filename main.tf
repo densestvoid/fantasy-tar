@@ -321,7 +321,7 @@ data "archive_file" "migrate" {
 
 resource "aws_api_gateway_rest_api" "api_gateway" {
   name          = "${terraform.workspace}"
-  binary_media_types = [ "image/*" ]
+  binary_media_types = [ "image/*", "application/json" ]
 }
 
 data "aws_iam_policy_document" "api_gateway_resource_policy" {
