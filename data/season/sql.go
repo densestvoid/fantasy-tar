@@ -967,7 +967,10 @@ func (r *Repository) GetNextPredictionLeg(ctx context.Context, seasonID, playerI
 		SELECT legs.id
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
-		WHERE legs.season_id = $1 AND (player_legs.id IS NULL OR player_legs.finalized = false)
+			LEFT JOIN legs AS prev_legs ON prev_legs.season_id = legs.season_id AND prev_legs.number = legs.number - 1
+			LEFT JOIN player_legs AS prev_player_legs ON prev_player_legs.leg_id = prev_legs.id AND prev_player_legs.player_id = $2
+		WHERE legs.season_id = $1 AND (player_legs.id IS NULL OR player_legs.finalized = false) AND
+		    (prev_legs.id IS NULL OR prev_player_legs.revealed = true)
 		ORDER BY legs.number ASC
 		LIMIT 1
 	`, seasonID, playerID)
