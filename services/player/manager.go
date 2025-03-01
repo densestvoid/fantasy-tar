@@ -25,3 +25,7 @@ func (m *Manager) GetPlayerWithUserID(ctx context.Context, userID uuid.UUID) (pl
 func (m *Manager) UpdatePlayerName(ctx context.Context, playerID uuid.UUID, newName string) error {
 	return m.repo.UpdatePlayerName(ctx, playerID, newName)
 }
+
+func (m *Manager) DeletePlayer(ctx context.Context, userID uuid.UUID) error {
+	return m.repo.DeletePlayer(ctx, userID)
+}

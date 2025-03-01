@@ -27,6 +27,7 @@ const (
 
 type Repository interface {
 	CreateUser(ctx context.Context, email, password string) (uuid.UUID, error)
+	DeleteUser(ctx context.Context, userID uuid.UUID) error
 	ListUsers(ctx context.Context) ([]User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)

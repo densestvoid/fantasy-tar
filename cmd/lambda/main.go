@@ -20,8 +20,10 @@ import (
 	sessionData "github.com/densestvoid/the-amazing-race-score-tracker/data/session"
 	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
 	"github.com/densestvoid/the-amazing-race-score-tracker/rest"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/deleter"
 	imageService "github.com/densestvoid/the-amazing-race-score-tracker/services/image"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/season"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/session"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 	"github.com/densestvoid/the-amazing-race-score-tracker/services/validation"
@@ -49,6 +51,14 @@ var (
 	sessionRepo       = sessionData.NewSQLRepository(DB)
 	sessionManager    = session.NewManager(sessionRepo, userRepo)
 	sessionMiddleware = rest.NewSessionMiddleware(sessionManager, userManager)
+
+	seasonManager  = season.NewManager(seasonRepo)
+	deleterService = deleter.NewDeleter(
+		userManager,
+		playerManager,
+		sessionManager,
+		seasonManager,
+	)
 )
 
 func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
@@ -83,7 +93,7 @@ func Handle(ctx context.Context, event events.APIGatewayProxyRequest) (events.AP
 	mux.Route("/auth", authEndpoints.NewMux())
 
 	// Handlers for `/users`
-	userEndpoints := rest.NewUserEndpoints(sessionMiddleware, userManager, playerManager)
+	userEndpoints := rest.NewUserEndpoints(sessionMiddleware, userManager, playerManager, deleterService)
 	mux.Route("/users", userEndpoints.NewMux())
 
 	// Handlers for `/players`

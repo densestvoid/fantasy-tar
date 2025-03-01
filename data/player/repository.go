@@ -19,4 +19,5 @@ type Repository interface {
 	ListPlayers(ctx context.Context) ([]Player, error)
 	ListPlayingPlayers(ctx context.Context, seasonID uuid.UUID) ([]Player, error)
 	UpdatePlayerName(ctx context.Context, playerID uuid.UUID, newName string) error
+	DeletePlayer(ctx context.Context, playerID uuid.UUID) error
 }

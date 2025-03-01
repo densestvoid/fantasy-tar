@@ -41,3 +41,7 @@ func (m *Manager) GetSession(ctx context.Context, sessionID uuid.UUID) (session.
 func (m *Manager) DeleteSession(ctx context.Context, sessionID uuid.UUID) error {
 	return m.sessionRepo.DeleteSession(ctx, sessionID)
 }
+
+func (m *Manager) DeleteSessions(ctx context.Context, userID uuid.UUID) error {
+	return m.sessionRepo.DeleteSessions(ctx, userID)
+}

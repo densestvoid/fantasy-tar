@@ -92,3 +92,8 @@ func (r *SQLRepository) UpdatePlayerName(ctx context.Context, playerID uuid.UUID
 	_, err := r.db.ExecContext(ctx, "UPDATE players SET name = $1 WHERE id = $2", newName, playerID)
 	return err
 }
+
+func (r *SQLRepository) DeletePlayer(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM players WHERE user_id = $1", userID)
+	return err
+}

@@ -3,11 +3,13 @@ package rest
 import (
 	"net/http"
 
-	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
-	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
-	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+
+	userData "github.com/densestvoid/the-amazing-race-score-tracker/data/user"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/deleter"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/player"
+	"github.com/densestvoid/the-amazing-race-score-tracker/services/user"
 )
 
 var (
@@ -19,17 +21,20 @@ type UserEndpoints struct {
 	sessionMiddleware func(next http.Handler) http.Handler
 	userManager       *user.Manager
 	playerManager     *player.Manager
+	deleterService    *deleter.Deleter
 }
 
 func NewUserEndpoints(
 	sessionMiddleware func(next http.Handler) http.Handler,
 	userManager *user.Manager,
 	playerManager *player.Manager,
+	deleterService *deleter.Deleter,
 ) *UserEndpoints {
 	return &UserEndpoints{
 		sessionMiddleware: sessionMiddleware,
 		userManager:       userManager,
 		playerManager:     playerManager,
+		deleterService:    deleterService,
 	}
 }
 
@@ -43,6 +48,7 @@ func (e *UserEndpoints) NewMux() func(chi.Router) {
 			r.Use(NewUserMiddleware(e.userManager))
 
 			r.Get("/", e.GetUser)
+			r.Delete("/", e.DeleteUser)
 			r.Patch("/email", e.PatchUserEmail)
 			r.Patch("/password", e.PatchUserPassword)
 			r.Post("/role", e.PostRole)
@@ -71,14 +77,30 @@ func (e *UserEndpoints) GetUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := userTemplate.Execute(w, map[string]any{
-		"User":   user,
-		"Player": player,
+		"Session": session,
+		"User":    user,
+		"Player":  player,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+func (e *UserEndpoints) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	session := r.Context().Value(SessionCtxKey{}).(Session)
+	user := r.Context().Value(UserCtxKey{}).(userData.User)
+
+	if !session.CanManageUsers {
+		http.Error(w, "You lack the permissions to manage users", http.StatusUnauthorized)
+		return
+	}
+
+	if err := e.deleterService.DeleteUser(r.Context(), user.ID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 }
 
 func (e *UserEndpoints) GetManageUsersEndpoint(w http.ResponseWriter, r *http.Request) {
@@ -172,7 +194,7 @@ func (e *UserEndpoints) PatchUserPassword(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if err := e.userManager.UpdateUserPassword(r.Context(), user.ID, currentPassword, newPassword); err != nil {
+	if err := e.userManager.UpdateUserPassword(r.Context(), session.UserID, user.ID, currentPassword, newPassword); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

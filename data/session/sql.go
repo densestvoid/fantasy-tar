@@ -42,3 +42,11 @@ func (r *SQLRepository) DeleteSession(ctx context.Context, sessionID uuid.UUID) 
 
 	return nil
 }
+
+func (r *SQLRepository) DeleteSessions(ctx context.Context, userID uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = $1", userID); err != nil {
+		return err
+	}
+
+	return nil
+}

@@ -77,18 +77,26 @@ func (m *Manager) UpdateUserEmail(ctx context.Context, userID uuid.UUID, email s
 	return m.userRepo.UpdateUserEmail(ctx, userID, email)
 }
 
-func (m *Manager) UpdateUserPassword(ctx context.Context, userID uuid.UUID, currentPasswowrd, newPassword string) error {
+func (m *Manager) UpdateUserPassword(ctx context.Context, activeUserID, userID uuid.UUID, currentPasswowrd, newPassword string) error {
 	if err := m.passwordValidator.ValidatePassword(newPassword); err != nil {
 		return err
 	}
 
-	user, err := m.userRepo.GetUserByID(ctx, userID)
+	canManageUsers, err := m.userRepo.IsUserPermitted(ctx, activeUserID, user.PermissionManageUsers)
 	if err != nil {
 		return err
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(currentPasswowrd)); err != nil {
-		return err
+	if !canManageUsers {
+		// If the active user is not a user admin, verify the old password
+		user, err := m.userRepo.GetUserByID(ctx, userID)
+		if err != nil {
+			return err
+		}
+
+		if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(currentPasswowrd)); err != nil {
+			return err
+		}
 	}
 
 	newPasswordHashed, err := bcrypt.GenerateFromPassword([]byte(newPassword), HashingCost)
@@ -113,4 +121,12 @@ func (m *Manager) SetUserRole(ctx context.Context, userID, roleID uuid.UUID) err
 	}
 
 	return m.userRepo.AddUserRole(ctx, userID, roleID)
+}
+
+func (m *Manager) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+	if err := m.userRepo.DeleteUserRoles(ctx, userID); err != nil {
+		return err
+	}
+
+	return m.userRepo.DeleteUser(ctx, userID)
 }

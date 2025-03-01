@@ -580,6 +580,21 @@ func (r *Repository) DeleteRank(ctx context.Context, rankID uuid.UUID) error {
 	return err
 }
 
+func (r *Repository) DeletePlayerRanks(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM rankings USING player_legs, players WHERE players.user_id = $1 and players.id = player_legs.player_id and player_legs.id = rankings.player_leg_id", userID)
+	return err
+}
+
+func (r *Repository) DeletePlayerLegs(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM player_legs USING players WHERE players.user_id = $1 and players.id = player_legs.player_id", userID)
+	return err
+}
+
+func (r *Repository) DeletePlayerSeasons(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM player_seasons USING players WHERE players.user_id = $1 and players.id = player_seasons.player_id", userID)
+	return err
+}
+
 func (r *Repository) CreatePlacement(ctx context.Context, legID, teamID uuid.UUID, place Placement) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,

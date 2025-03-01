@@ -26,6 +26,11 @@ func (r *SQLRepository) CreateUser(ctx context.Context, email, hashedPassword st
 	return id, row.Scan(&id)
 }
 
+func (r *SQLRepository) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM users WHERE id = $1", userID)
+	return err
+}
+
 func (r *SQLRepository) ListUsers(ctx context.Context) ([]User, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT users.id AS user_id, LOWER(users.email) AS email, roles.id AS role_id, COALESCE(roles.name, '') AS role_name

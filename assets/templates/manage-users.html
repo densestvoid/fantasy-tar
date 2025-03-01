@@ -27,7 +27,8 @@
                         </select>
                     </td>
                     <td>
-                        <a href="/users/{{$user.ID}}"><button class="btn btn-secondary">Edit</button></a>
+                        <a href="/users/{{$user.ID}}" class="btn btn-secondary" role="button">Edit</a>
+                       <button class="btn btn-danger" hx-delete="/users/{{$user.ID}}" hx-target="closest tr" hx-swap="outerHTML">Delete</button>
                     </td>
                 </tr>
             {{end}}

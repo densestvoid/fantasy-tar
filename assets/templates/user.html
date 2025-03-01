@@ -41,10 +41,12 @@
                 <form hx-patch="/users/{{.User.ID}}/password" hx-swap="none" hx-on::after-request="this.reset()">
                     <div class="card-header">Update password</div>
                     <div class="card-body">
-                        <div class="form-floating">
-                            <input class="form-control" name="current-password" type="password">
-                            <label class="form-label">Current password</label>
-                        </div>
+                        {{if not .Session.CanManageUsers}}
+                            <div class="form-floating">
+                                <input class="form-control" name="current-password" type="password">
+                                <label class="form-label">Current password</label>
+                            </div>
+                        {{end}}
                         <div class="form-floating">
                             <input class="form-control" name="new-password" type="password">
                             <label class="form-label">New password</label>
