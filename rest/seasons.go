@@ -233,7 +233,7 @@ func (e *SeasonEndpoints) GetSeasonPlacementsComponentEndpoint(w http.ResponseWr
 		return
 	}
 
-	teams, err := e.seasonRepo.GetSeasonTeams(r.Context(), seas.ID, s.PlayerID)
+	teams, err := e.seasonRepo.GetSeasonTeams(r.Context(), seas.ID, player.ID, s.PlayerID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

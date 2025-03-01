@@ -232,7 +232,7 @@ func (r *Repository) GetTeam(ctx context.Context, id uuid.UUID) (Team, error) {
 	return team, row.Scan(&team.ID, &team.SeasonID, &team.PartnerA, &team.PartnerB)
 }
 
-func (r *Repository) GetSeasonTeams(ctx context.Context, seasonID, perspectivePlayerID uuid.UUID) ([]TableTeam, error) {
+func (r *Repository) GetSeasonTeams(ctx context.Context, seasonID, playerID, perspectivePlayerID uuid.UUID) ([]TableTeam, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT
 			teams.id,
@@ -263,6 +263,7 @@ func (r *Repository) GetSeasonTeams(ctx context.Context, seasonID, perspectivePl
 				FROM legs AS l
 					INNER JOIN placements AS p ON p.leg_id = l.id
 					INNER JOIN player_legs AS pl ON pl.leg_id = l.id
+					INNER JOIN player_legs AS ppl ON ppl.leg_id = l.id
 					INNER JOIN rankings AS r ON r.player_leg_id = pl.id AND r.team_id = p.team_id
 					INNER JOIN (
 						SELECT
@@ -271,12 +272,12 @@ func (r *Repository) GetSeasonTeams(ctx context.Context, seasonID, perspectivePl
 						FROM placements
 						GROUP BY placements.leg_id
 					) AS leg_teams ON leg_teams.leg_id = l.id
-				WHERE l.season_id = $1 AND pl.player_id = $2 AND pl.revealed
+				WHERE l.season_id = $1 AND pl.player_id = $2 AND pl.revealed AND ppl.player_id = $3 AND ppl.revealed
 			) AS team_leg_scores ON team_leg_scores.id = placements.leg_id AND team_leg_scores.team_id = placements.team_id
 		WHERE teams.season_id = $1
 		GROUP BY teams.id
 		ORDER BY BOOL_OR(placements.winner) DESC, score_total DESC, place_avg ASC
-	`, seasonID, perspectivePlayerID)
+	`, seasonID, playerID, perspectivePlayerID)
 	if err != nil {
 		return nil, err
 	}
