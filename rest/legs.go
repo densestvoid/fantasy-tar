@@ -1,8 +1,10 @@
 package rest
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	tar "github.com/densestvoid/the-amazing-race-score-tracker"
 	"github.com/densestvoid/the-amazing-race-score-tracker/data/season"
@@ -29,17 +31,28 @@ func (e *LegEndpoints) PutLeg(w http.ResponseWriter, r *http.Request) {
 	}
 
 	locale := r.PostFormValue("locale")
+
+	edt, err := time.LoadLocation("America/New_York")
+	// HTML datetime-local input
+	airDateTime, err := time.ParseInLocation("2006-01-02T15:04", r.PostFormValue("airDateTime"), edt)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("parsing air date: %v", err), http.StatusBadRequest)
+		return
+	}
+	airDateTime = airDateTime.UTC()
+
 	legID, err := uuid.Parse(r.PostFormValue("id"))
 	if err != nil || legID == uuid.Nil {
 		// Leg doesn't exist yet, create it
 		if _, err := e.seasonRepo.CreateLeg(r.Context(), s.ID, season.Leg{
-			Locale: locale,
+			Locale:      locale,
+			AirDateTime: airDateTime,
 		}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	} else {
-		if err := e.seasonRepo.UpdateLeg(r.Context(), legID, locale); err != nil {
+		if err := e.seasonRepo.UpdateLeg(r.Context(), legID, locale, airDateTime); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -272,9 +285,7 @@ func (e *LegEndpoints) PostSeasonLegTeamRankingsFinalizeEndpoint(w http.Response
 		return
 	}
 
-	playerLeg.Finalized = true
-
-	if err := e.seasonRepo.UpdatePlayerLeg(r.Context(), playerLeg); err != nil {
+	if err := e.seasonRepo.FinalizePlayerLeg(r.Context(), playerLeg.ID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -300,9 +311,7 @@ func (e *LegEndpoints) PostSeasonLegRevealEndpoint(w http.ResponseWriter, r *htt
 		}
 	}
 
-	playerLeg.Revealed = true
-
-	if err := e.seasonRepo.UpdatePlayerLeg(r.Context(), playerLeg); err != nil {
+	if err := e.seasonRepo.RevealPlayerLeg(r.Context(), playerLeg.ID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

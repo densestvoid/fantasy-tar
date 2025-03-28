@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -391,9 +392,10 @@ func (r *Repository) ListTeamsForLeg(ctx context.Context, seasonID uuid.UUID, le
 func (r *Repository) CreateLeg(ctx context.Context, seasonID uuid.UUID, leg Leg) (uuid.UUID, error) {
 	row := r.db.QueryRowContext(
 		ctx,
-		"INSERT INTO legs (id, season_id, number, locale, finalized) SELECT uuid_generate_v4(), $1, COUNT(legs)+1, $2, false FROM legs WHERE season_id = $1 RETURNING id",
+		"INSERT INTO legs (id, season_id, number, locale, finalized, air_datetime) SELECT uuid_generate_v4(), $1, COUNT(legs)+1, $2, false, $3 FROM legs WHERE season_id = $1 RETURNING id",
 		seasonID,
 		leg.Locale,
+		leg.AirDateTime,
 	)
 	if err := row.Err(); err != nil {
 		return uuid.Nil, err
@@ -403,28 +405,39 @@ func (r *Repository) CreateLeg(ctx context.Context, seasonID uuid.UUID, leg Leg)
 	return id, row.Scan(&id)
 }
 
-func (r *Repository) UpdateLeg(ctx context.Context, legID uuid.UUID, locale string) error {
+func (r *Repository) UpdateLeg(ctx context.Context, legID uuid.UUID, locale string, airDateTime time.Time) error {
 	_, err := r.db.ExecContext(
 		ctx,
-		"UPDATE legs SET locale = $2 WHERE id = $1",
+		"UPDATE legs SET locale = $2, air_datetime = $3 WHERE id = $1",
 		legID,
 		locale,
+		airDateTime,
 	)
 	return err
 }
 
 func (r *Repository) GetLeg(ctx context.Context, id uuid.UUID) (Leg, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT id, season_id, number, locale, finalized FROM legs WHERE id = $1 LIMIT 1", id)
+	row := r.db.QueryRowContext(ctx, "SELECT id, season_id, number, locale, finalized, air_datetime FROM legs WHERE id = $1 LIMIT 1", id)
 	if err := row.Err(); err != nil {
 		return Leg{}, err
 	}
 
 	var leg Leg
-	return leg, row.Scan(&leg.ID, &leg.SeasonID, &leg.Number, &leg.Locale, &leg.Finalized)
+	if err := row.Scan(&leg.ID, &leg.SeasonID, &leg.Number, &leg.Locale, &leg.Finalized, &leg.AirDateTime); err != nil {
+		return Leg{}, err
+	}
+
+	edt, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		return Leg{}, err
+	}
+
+	leg.AirDateTime = leg.AirDateTime.In(edt)
+	return leg, nil
 }
 
 func (r *Repository) ListLegs(ctx context.Context, seasonID uuid.UUID) ([]Leg, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT id, number, locale FROM legs WHERE season_id = $1 ORDER BY number", seasonID)
+	rows, err := r.db.QueryContext(ctx, "SELECT id, number, locale, air_datetime FROM legs WHERE season_id = $1 ORDER BY number", seasonID)
 	if err != nil {
 		return nil, err
 	}
@@ -433,7 +446,7 @@ func (r *Repository) ListLegs(ctx context.Context, seasonID uuid.UUID) ([]Leg, e
 	var legs []Leg
 	for rows.Next() {
 		var leg Leg
-		if err := rows.Scan(&leg.ID, &leg.Number, &leg.Locale); err != nil {
+		if err := rows.Scan(&leg.ID, &leg.Number, &leg.Locale, &leg.AirDateTime); err != nil {
 			return nil, err
 		}
 		legs = append(legs, leg)
@@ -500,32 +513,45 @@ func (r *Repository) ListPlacedLegTeams(ctx context.Context, leg Leg) ([]PlacedT
 	return teams, nil
 }
 
-func (r *Repository) ListUnrankedLegTeams(ctx context.Context, leg Leg, playerID uuid.UUID) ([]Team, error) {
+type UnrankedTeam struct {
+	Team
+	LastPlacement sql.Null[int]
+}
+
+func (r *Repository) ListUnrankedLegTeams(ctx context.Context, leg Leg, playerID uuid.UUID) ([]UnrankedTeam, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, partner_a, partner_b
+		SELECT teams.id, partner_a, partner_b, most_recent_placement.place
 		FROM teams
-		WHERE season_id = $1 AND id NOT IN (
-			SELECT team_id
-			FROM placements
-				INNER JOIN legs ON legs.id = placements.leg_id
-			WHERE legs.number < $2 AND placements.eliminated
-		) AND id NOT IN (
-			SELECT teams.id
-			FROM teams
-				INNER JOIN rankings on rankings.team_id = teams.id
-				INNER JOIN player_legs on player_legs.id = rankings.player_leg_id
-			WHERE player_legs.leg_id = $3 AND player_legs.player_id = $4
-		)
+			LEFT JOIN (
+				SELECT team_id, place
+				FROM placements
+					INNER JOIN legs ON legs.id = placements.leg_id
+                WHERE legs.number = ($2 - 1)
+			) AS most_recent_placement ON most_recent_placement.team_id = teams.id
+		WHERE teams.season_id = $1 AND
+			teams.id NOT IN (
+				SELECT team_id
+				FROM placements
+					INNER JOIN legs ON legs.id = placements.leg_id
+				WHERE legs.number < $2 AND placements.eliminated
+			) AND teams.id NOT IN (
+				SELECT teams.id
+				FROM teams
+					INNER JOIN rankings on rankings.team_id = teams.id
+					INNER JOIN player_legs on player_legs.id = rankings.player_leg_id
+				WHERE player_legs.leg_id = $3 AND player_legs.player_id = $4
+			)
+		ORDER BY most_recent_placement.place ASC, CONCAT(teams.partner_a, teams.partner_b) ASC
 	`, leg.SeasonID, leg.Number, leg.ID, playerID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var teams []Team
+	var teams []UnrankedTeam
 	for rows.Next() {
-		var team Team
-		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB); err != nil {
+		var team UnrankedTeam
+		if err := rows.Scan(&team.ID, &team.PartnerA, &team.PartnerB, &team.LastPlacement); err != nil {
 			return nil, err
 		}
 		teams = append(teams, team)
@@ -653,13 +679,14 @@ type Rank struct {
 }
 
 type PlayerLeg struct {
-	ID         uuid.UUID
-	PlayerID   uuid.UUID
-	PlayerName string
-	LegID      uuid.UUID
-	Finalized  bool
-	Revealed   bool
-	Ranks      []Rank
+	ID                 uuid.UUID
+	PlayerID           uuid.UUID
+	PlayerName         string
+	LegID              uuid.UUID
+	Finalized          bool
+	Revealed           bool
+	Ranks              []Rank
+	SubmissionDateTime time.Time
 }
 
 type PlayerSeason struct {
@@ -676,13 +703,13 @@ type PlayerTeam struct {
 }
 
 func (r *Repository) GetPlayerLeg(ctx context.Context, playerID, legID uuid.UUID) (PlayerLeg, error) {
-	row := r.db.QueryRowContext(ctx, "SELECT id, player_id, leg_id, revealed, finalized FROM player_legs WHERE player_id = $1 AND leg_id = $2", playerID, legID)
+	row := r.db.QueryRowContext(ctx, "SELECT id, player_id, leg_id, revealed, finalized, submission_datetime FROM player_legs WHERE player_id = $1 AND leg_id = $2", playerID, legID)
 	if err := row.Err(); err != nil {
 		return PlayerLeg{}, err
 	}
 
 	var playerLeg PlayerLeg
-	if err := row.Scan(&playerLeg.ID, &playerLeg.PlayerID, &playerLeg.LegID, &playerLeg.Revealed, &playerLeg.Finalized); err != nil {
+	if err := row.Scan(&playerLeg.ID, &playerLeg.PlayerID, &playerLeg.LegID, &playerLeg.Revealed, &playerLeg.Finalized, &playerLeg.SubmissionDateTime); err != nil {
 		return PlayerLeg{}, err
 	}
 
@@ -703,14 +730,19 @@ func (r *Repository) GetPlayerLeg(ctx context.Context, playerID, legID uuid.UUID
 	return playerLeg, nil
 }
 
-func (r *Repository) UpdatePlayerLeg(ctx context.Context, playerLeg PlayerLeg) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE player_legs SET revealed = $1, finalized = $2 WHERE id = $3", playerLeg.Revealed, playerLeg.Finalized, playerLeg.ID)
+func (r *Repository) FinalizePlayerLeg(ctx context.Context, playerLegID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE player_legs SET finalized = true, submission_datetime = now() WHERE id = $1", playerLegID)
+	return err
+}
+
+func (r *Repository) RevealPlayerLeg(ctx context.Context, playerLegID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE player_legs SET revealed = true WHERE id = $1", playerLegID)
 	return err
 }
 
 func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, seasonID, perspectivePlayerID uuid.UUID) ([]SeasonPlayer, error) {
 	playerRows, err := r.db.QueryContext(ctx, `
-		SELECT players.id, players.name, SUM(COALESCE(player_legs.score, 0)) AS total
+		SELECT players.id, players.name, SUM(COALESCE(player_legs.score, 0)) AS total, BOOL_AND(COALESCE(player_legs.official, true)) AS official
 		FROM players
 			LEFT JOIN player_seasons ON player_seasons.player_id = players.id AND player_seasons.season_id = $1
 			LEFT JOIN (
@@ -724,7 +756,8 @@ func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, season
 							END)/placement_count.count,
 							0
 						)
-					) AS score
+					) AS score,
+					BOOL_AND(player_legs.submission_datetime IS NULL OR legs.air_datetime >= player_legs.submission_datetime) AS official
 				FROM (
 					SELECT legs.*, player_legs.revealed AS revealed
 					FROM legs
@@ -756,7 +789,7 @@ func (r *Repository) GetPlayersWithPlayerPerspective(ctx context.Context, season
 	var players []SeasonPlayer
 	for playerRows.Next() {
 		var player SeasonPlayer
-		if err := playerRows.Scan(&player.PlayerID, &player.PlayerName, &player.Total); err != nil {
+		if err := playerRows.Scan(&player.PlayerID, &player.PlayerName, &player.Total, &player.Official); err != nil {
 			return nil, err
 		}
 
@@ -945,7 +978,7 @@ func (r *Repository) GetNextRevealLeg(ctx context.Context, seasonID, playerID uu
 		FROM legs
 			LEFT JOIN player_legs ON player_legs.leg_id = legs.id AND player_legs.player_id = $2
 			LEFT JOIN player_seasons ON player_seasons.player_id = $2 AND player_seasons.season_id = $1
-		WHERE legs.season_id = $1 AND legs.finalized AND ((player_legs.id IS NULL AND player_seasons.view_only) OR (NOT player_legs.revealed))
+		WHERE legs.season_id = $1 AND legs.finalized AND ((player_legs.id IS NULL AND player_seasons.view_only) OR (player_legs.finalized AND NOT player_legs.revealed))
 		ORDER BY legs.number ASC
 		LIMIT 1
 	`, seasonID, playerID)

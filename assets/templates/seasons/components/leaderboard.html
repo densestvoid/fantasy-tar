@@ -26,7 +26,16 @@
                 {{$legs := .Legs}}
                 {{range $player := .Players}}
                 <tr>
-                    <td class="table-secondary position-sticky start-0"><a class="link-primary" hx-get="players/{{$player.PlayerID}}/components/scoring" hx-target="#season-content" hx-swap="innerHTML">{{.PlayerName}}</a></td>
+                    <td class="table-secondary position-sticky start-0">
+                        <a
+                            class="link-primary text-nowrap"
+                            hx-get="players/{{$player.PlayerID}}/components/scoring"
+                            hx-target="#season-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{.PlayerName}}{{if $player.Official}} <i class="bi bi-award"></i>{{end}}
+                        </a>
+                    </td>
                     {{range $index, $leg := $legs}}
                         {{if and (lt $index (len $player.Legs)) (index $player.Legs $index).Score}}
                             <td>{{(printf "%.1f" (index $player.Legs $index).Score)}}</td>

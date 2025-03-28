@@ -14,7 +14,7 @@
                         <select id="team-select" class="btn btn-secondary" name="team-id">
                             {{range $index, $team := .UnrankedTeams}}
                                 <option value="{{$team.ID}}">
-                                    {{$team.String}}
+                                    {{if $team.LastPlacement.Valid}}({{add $index 1}}) {{end}}{{$team.String}}
                                 </option>
                             {{end}}
                         </select>

@@ -2,6 +2,7 @@ package season
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -39,11 +40,12 @@ type TablePlacement struct {
 }
 
 type Leg struct {
-	ID        uuid.UUID
-	SeasonID  uuid.UUID
-	Number    int
-	Locale    string
-	Finalized bool
+	ID          uuid.UUID
+	SeasonID    uuid.UUID
+	Number      int
+	Locale      string
+	Finalized   bool
+	AirDateTime time.Time
 }
 
 func (l Leg) String() string {
@@ -75,14 +77,16 @@ type SeasonPlayer struct {
 	PlayerID   uuid.UUID
 	PlayerName string
 
-	Total float64
+	Total    float64
+	Official bool
 
 	Legs []SeasonPlayerLeg
 }
 
 type SeasonPlayerLeg struct {
-	LegID     uuid.UUID
-	LegNumber int
+	LegID              uuid.UUID
+	LegNumber          int
+	SubmissionDateTime time.Time
 
 	Score float64
 }

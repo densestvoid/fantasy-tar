@@ -9,6 +9,10 @@
             <input id="locale" class="form-control" name="locale" type="text" placeholder="locale" value="{{.Leg.Locale}}">
             <label for="locale">Locale</label>
         </div>
+        <div class="form-floating">
+            <input id="airDateTime" class="form-control" name="airDateTime" type="datetime-local" value='{{.Leg.AirDateTime.Format "2006-01-02T15:04:05"}}'>
+            <label for="airDateTime">Air Date/Time (EDT)</label>
+        </div>
     </div>
     <div class="modal-footer text-center">
         <button hx-put="/seasons/{{.Season.ID}}/legs" data-bs-dismiss="modal" class="btn btn-primary">Submit</button>
